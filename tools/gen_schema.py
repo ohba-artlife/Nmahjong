@@ -119,6 +119,7 @@ def ruleset_schema():
     sc["tsumo_table"] = {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2}}
     g["yaku"]["properties"]["wheel"] = {"enum": ["2to8", "any_suit"]}
     g["flow"]["properties"]["next_dealer"] = {"enum": ["rotate", "winner"]}
+    g["flow"]["properties"]["tenpai_declaration"] = {"enum": ["auto", "choice"]}
     return s
 
 

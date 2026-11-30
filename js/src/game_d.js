@@ -33,7 +33,9 @@
        opt.decide(seat, phase, at) => 行動：合法手の一覧を作らずに直接決める（確認用）。
        opt.strict=false：壊れた応答・打てない手を既定の行動に置き換えて続ける（faults に残る）。
        opt.choose(kind, seat, scores) => 真偽：ルールが「選べる」としている所での選択。kind＝"agari_yame"・"tenpai_yame"（最終局で親がトップ。
-         止めるなら true。既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）。
+         止めるなら true。既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）、
+         "tenpai"（flow.tenpai_declaration＝choice のルールの荒牌流局で、聴牌している人が聴牌を宣言するか。立直者には聞かない。
+         choose を渡さなければ全員が宣言する。この kind だけは Promise を返してもよい）。
        opt.clock() => 秒：時間制限（end.time_limit_sec）に使う時計。既定は Date.now() / 1000。 */
     constructor(rs, ts, opt) {
       opt = opt || {};
@@ -60,7 +62,8 @@
       this._t0 = null;
     }
 
-    /* 1 対局を最後まで進めて、対局（record）を返す。walls：(k, state) => 山 の関数か、山の配列。dice：(k, state) => [目, 目]。 */
+    /* 1 対局を最後まで進めて、対局（record）を返す。walls：(k, state) => 山 の関数か、山の配列。dice：(k, state) => [目, 目]。
+       opt.top：対局の上の段に足す項目（started_at など）。値に関数を渡すと、対局を閉じるときに呼んで結果を入れる（ended_at に使う）。 */
     async play(walls, opt) {
       opt = opt || {};
       const maxRounds = opt.maxRounds || 1000;
@@ -531,11 +534,18 @@
 
     tenpai(st, seat) { return tenpaiWaits(this.ts, st.hands[seat], st.melds[seat].length, this.N).size > 0; }
 
-    _endExhaustive(state) {
+    async _endExhaustive(state) {
       const rc = this.rc, M = this.M, sc = this.sc;
       const st = this._state();
       const nm = this.g.nagashi_mangan || {};
       const ten = range(M).map(s => this.tenpai(st, s));
+      if (this.fl.tenpai_declaration === "choice" && this._choose !== null) {
+        // 聴牌・不聴は本人が選ぶルール：聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する
+        for (let k = 0; k < M; k++) {
+          const s = (state.oya + k) % M;
+          if (ten[s] && !st.riichi[s]) ten[s] = Boolean(await this._choose("tenpai", s, state.scores.slice()));
+        }
+      }
       const deltas = this._baseDeltas();
       let reason = "exhaustive";
       const nagashi = [];
@@ -778,9 +788,38 @@
   }
 
   // ---- 同梱の打ち手（bots.py と同じ打ち方。進行役の players に渡す関数） ----
+  // caller が宣言・鳴きをする割合（残りは見送って simple と同じに打つ）
+  const CALLER_RATES = { reach: 0.9, nukidora: 0.9, ankan: 0.6, kakan: 0.6, daiminkan: 0.4, pon: 0.3, chi: 0.2, ryukyoku: 1.0 };
   const bots = {
     /* 何もしない：ツモ切り、見送り */
     tsumogiri(msg) { return defaultAction(msg.obs, msg.legal, msg.phase); },
+    /* 鳴き・カンもする打ち手（bots.py の make_caller と同じ判断）。caller(ts, 種, 割合) で席ごとに作る */
+    caller(ts, seed, rates) {
+      const rate = Object.assign({}, CALLER_RATES, rates || {});
+      const base = bots.simple(ts);
+      const kinds = [["reach", a => a.type === "riichi"], ["nukidora", a => a.type === "nuki"], ["ankan", a => a.type === "kan" && a.kind === "ankan"],
+        ["kakan", a => a.type === "kan" && a.kind === "kakan"], ["daiminkan", a => a.type === "kan" && a.kind === "minkan"],
+        ["pon", a => a.type === "pon"], ["chi", a => a.type === "chi"], ["ryukyoku", a => a.type === "draw_declare"]];
+      seed = seed === undefined ? "caller" : seed;
+      let n = 0;
+      return msg => {
+        const acts = msg.legal;
+        const win = acts.find(a => a.type === "tsumo" || a.type === "ron");
+        if (win) return win;
+        let noRiichi = false;
+        for (const [name, is] of kinds) {
+          const a = acts.find(is);
+          if (!a) continue;
+          n += 1;
+          const h = NM.sha256(new TextEncoder().encode(`${seed}|${n}`));
+          let x = 0n;
+          for (let i = 0; i < 8; i++) x = (x << 8n) | BigInt(h[i]);
+          if (Number(x) / 18446744073709551616 < rate[name]) return a;
+          if (name === "reach") noRiichi = true;
+        }
+        return base(noRiichi ? Object.assign({}, msg, { legal: acts.filter(a => a.type !== "riichi") }) : msg);   // 立直を見送った：simple に立直の候補を見せない
+      };
+    },
     /* 和了れるなら和了、立直できるなら立直、打牌は孤立した牌から。鳴かない（make(ts) で作る） */
     simple(ts) {
       const isolation = (kind, kinds) => {
@@ -808,4 +847,4 @@
     },
   };
 
-  const dealerMod = { Dealer, unsupported, defaultAction, replayWithDealer, differences, bots };
+  const dealerMod = { Dealer, unsupported, defaultAction, replayWithDealer, differences, bots, CALLER_RATES };

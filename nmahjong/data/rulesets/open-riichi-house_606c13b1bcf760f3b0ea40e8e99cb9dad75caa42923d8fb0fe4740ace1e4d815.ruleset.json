@@ -1,10 +1,10 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "saikouisen",
+ "name": "open-riichi-house",
  "tileset": {
   "name": "mpsz",
-  "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
+  "id": "sha256:a42613018724ca161585b15bae544fb4f8cb477a64efb3f944b0acb3d913db04"
  },
  "players": 4,
  "hand_size": 13,
@@ -16,12 +16,13 @@
   "N"
  ],
  "unknown": [
-  "end.tobi",
-  "game_rules.flow.riichi.min_points"
+  "settlement.uma",
+  "game_rules.flow.tenpai_declaration",
+  "game_rules.dora.kan_timing"
  ],
  "meta": {
-  "source": "https://saikouisen.com/_rule.php",
-  "note": "最高位戦：30000 持ち・オカなし、順位点 10-30、途中流局なし、和了やめ・聴牌やめなし、包なし、数え役満なし、役満の複合なし、国士の暗槓和了なし、−40P"
+  "source": "https://media.jannavi.net/open-reach/",
+  "note": "オープンリーチ採用店の一般形：2 翻、放銃は役満払い（先リーチ者除外、追っかけは払う）、ダブリー複合 3 翻"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -71,8 +72,8 @@
    "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -86,14 +87,20 @@
   },
   "yaku": {
    "base": "riichi-standard",
-   "overrides": {},
+   "overrides": {
+    "open_riichi": 1
+   },
    "chiitoi_four_of_kind": false
   },
   "nagashi_mangan": {
    "enabled": false
   },
   "pao": {
-   "yakuman": [],
+   "yakuman": [
+    "daisangen",
+    "daisuushii",
+    "suukantsu"
+   ],
    "tsumo": "full",
    "ron": "split",
    "honba_kyotaku": "discarder",
@@ -116,7 +123,12 @@
     "stick_if_ronned": false
    },
    "open_riichi": {
-    "enabled": false
+    "enabled": true,
+    "han_total": 2,
+    "deal_in": "yakuman",
+    "exempt_prior_riichi": true,
+    "chaser_pays": true,
+    "with_double_riichi_han": 3
    },
    "renchan": {
     "dealer_win": true,
@@ -147,7 +159,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -183,7 +196,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 40,
+    "value": 20,
     "replay": true,
     "honba_increase": false
    },
@@ -212,7 +225,7 @@
   "max_honba": null
  },
  "settlement": {
-  "start_points": 30000,
+  "start_points": 25000,
   "return_points": 30000,
   "unit": {
    "name": "pt",
@@ -225,7 +238,7 @@
    -10,
    -30
   ],
-  "oka": "none",
+  "oka": "to_first",
   "tie": "split",
   "dealer_takes_all": false,
   "chips": [],
@@ -239,5 +252,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:a1bbfa1ba873d5005766ecad4b68aa306462430527d55e1819644353e5461a0b"
+ "id": "sha256:606c13b1bcf760f3b0ea40e8e99cb9dad75caa42923d8fb0fe4740ace1e4d815"
 }

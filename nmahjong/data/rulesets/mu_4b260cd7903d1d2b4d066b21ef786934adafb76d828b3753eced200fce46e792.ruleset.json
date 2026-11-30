@@ -1,7 +1,7 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "rmu-a",
+ "name": "mu",
  "tileset": {
   "name": "mpsz",
   "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
@@ -15,9 +15,14 @@
   "W",
   "N"
  ],
+ "unknown": [
+  "game_rules.flow.atozuke",
+  "game_rules.flow.riichi.without_draw",
+  "game_rules.flow.tenpai_declaration"
+ ],
  "meta": {
-  "source": "https://rmu.jp/rule",
-  "note": "RMU A：30000/30000、15-5、一発裏カンあり、途中流局なし、上家優先、箱下でも続行、数え 13、役満の重複あり、包なし"
+  "source": "https://mj.maku.blog/p/triuood/",
+  "note": "麻将連合 μ：30000/30000、順位点 12-4、一発・裏・カンドラ・赤なし、途中流局なし、頭ハネ（三家和も）、流し満貫・人和なし、数え役満なし、役満の複合なし、喰い替え可、連風牌の雀頭 2 符、包（大三元・大四喜。ツモ責任払い、ロン折半）、立直後の暗槓不可、30 符 4 翻は 7700、箱割れ終了なし、−20P"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -62,13 +67,13 @@
   "mark_overrides": [],
   "dora": {
    "indicator": true,
-   "ura": true,
-   "kan": true,
-   "kan_ura": true,
+   "ura": false,
+   "kan": false,
+   "kan_ura": false,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -89,7 +94,10 @@
    "enabled": false
   },
   "pao": {
-   "yakuman": [],
+   "yakuman": [
+    "daisangen",
+    "daisuushii"
+   ],
    "tsumo": "full",
    "ron": "split",
    "honba_kyotaku": "discarder",
@@ -98,16 +106,16 @@
   "flow": {
    "open_tanyao": true,
    "atozuke": "allowed",
-   "kuikae": "forbidden",
+   "kuikae": "allowed",
    "chi": true,
-   "ippatsu": true,
+   "ippatsu": false,
    "riichi": {
     "min_points": 1000,
     "below_min": "forbidden",
     "without_draw": true,
     "on_houtei": true,
     "furiten_riichi": true,
-    "ankan_after": "if_shape_unchanged",
+    "ankan_after": "none",
     "stick_at_end": "stays",
     "stick_if_ronned": false
    },
@@ -143,14 +151,15 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
    "honba_points": 300,
    "kyotaku_points": 1000,
    "noten_penalty": 3000,
-   "mangan_round_up": true,
+   "mangan_round_up": false,
    "round_to": 100,
    "fu": {
     "enabled": true,
@@ -163,9 +172,9 @@
    },
    "limits": {
     "sanbaiman_from": 11,
-    "kazoe_from": 13,
+    "kazoe_from": null,
     "yakuman_base": 4,
-    "max_multiple": 6,
+    "max_multiple": 1,
     "stack_with_normal": false
    },
    "shibari": {
@@ -216,10 +225,10 @@
    "decimals": 1
   },
   "uma": [
-   15,
-   5,
-   -5,
-   -15
+   12,
+   4,
+   -4,
+   -12
   ],
   "oka": "none",
   "tie": "split",
@@ -235,5 +244,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:57bd41161d8b8780a38f048ce508bb419a17e8288689ba089b2a583b6f4f5fea"
+ "id": "sha256:4b260cd7903d1d2b4d066b21ef786934adafb76d828b3753eced200fce46e792"
 }

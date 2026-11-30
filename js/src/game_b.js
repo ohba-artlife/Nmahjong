@@ -439,8 +439,9 @@
   }
   function uraIndicators(wall, norm, nDora) {
     const g = norm.game_rules;
-    const nKan = g.dora.kan_ura ? Math.max(0, nDora - 1) : 0;
-    return indicatorsFromWall(wall, norm, 1, "ura_indicator", "kan_ura").slice(0, 1).concat(indicatorsFromWall(wall, norm, nKan, "kan_ura", "kan_ura"));
+    const n0 = Math.min(nDora, Math.max(1, (norm.wall_rules.dora_indicator || []).length));     // はじめからめくってあるぶん
+    const nKan = g.dora.kan_ura ? Math.max(0, nDora - n0) : 0;
+    return indicatorsFromWall(wall, norm, n0, "ura_indicator", "ura_indicator").slice(0, n0).concat(indicatorsFromWall(wall, norm, nKan, "kan_ura", "kan_ura"));
   }
 
   /* events[0..upto] まで進んだ局面で、who が frm の牌 tile で和了るときの状況（frm＝who ならツモ）。 */

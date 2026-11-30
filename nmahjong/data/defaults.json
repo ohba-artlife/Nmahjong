@@ -435,6 +435,7 @@
  },
  "optional_keys": {
   "game_rules.flow.next_dealer": "rotate",
+  "game_rules.flow.tenpai_declaration": "auto",
   "game_rules.scoring.tsumo_table": null,
   "game_rules.yaku.wheel": "2to8"
  },

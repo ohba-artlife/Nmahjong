@@ -16,7 +16,8 @@
   "N"
  ],
  "unknown": [
-  "end.tobi"
+  "end.tobi",
+  "game_rules.flow.tenpai_declaration"
  ],
  "meta": {
   "source": "https://sportsmahjong.com/page/rule01.html",
@@ -70,8 +71,8 @@
    "kan_ura": false,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -152,7 +153,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -262,5 +264,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:6fac9d43cd83067e30b907fc6641df30931bf1c215da8d1b8b570ad3c8f3a3f6"
+ "id": "sha256:21b0c6f41173d49a9c263383d374614ceb22cbb90ca44a709f3b6665c398ff00"
 }

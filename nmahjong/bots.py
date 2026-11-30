@@ -3,10 +3,15 @@ gateway.FunctionPlayer に渡して使う。別プログラムとして動かす
 
     tsumogiri   何もしない：ツモ切り、見送り
     simple      和了れるなら和了、立直できるなら立直、打牌は孤立した牌から。鳴かない
+    caller      鳴き・カンもする：和了れるなら和了。立直・抜き・カン・ポン・チー・九種九牌は決まった割合で行う。打牌は simple と同じ。
+                強さは無い。相手が鳴いたとき・カンしたときの動きを確かめるための打ち手
+
+鳴く割合や種を変えるときは make_caller(seed, rates) で作る（同じ種・同じ聞かれ方なら同じ判断）。
 """
+import hashlib
 import json
 import sys
-from typing import Callable, Dict, List
+from typing import Callable, Dict, List, Optional
 
 _ORDER = [f"{n}{s}" for s in "mps" for n in range(1, 10)] + ["E", "S", "W", "N", "P", "F", "C"]
 
@@ -49,7 +54,40 @@ def simple(msg: dict) -> dict:
     return {"type": "none"}
 
 
-BOTS: Dict[str, Callable[[dict], dict]] = {"tsumogiri": tsumogiri, "simple": simple}
+# caller が宣言・鳴きをする割合（残りは見送って simple と同じに打つ）
+CALLER_RATES: Dict[str, float] = {"reach": 0.9, "nukidora": 0.9, "ankan": 0.6, "kakan": 0.6, "daiminkan": 0.4, "pon": 0.3, "chi": 0.2, "ryukyoku": 1.0}
+
+
+def make_caller(seed: str = "caller", rates: Optional[Dict[str, float]] = None) -> Callable[[dict], dict]:
+    """鳴き・カンもする打ち手を作る。判断は種と「何回目に聞かれたか」で決まる（乱数は使わない。同じ種で同じ順に聞かれれば同じ判断）。
+    rates：行動の種類 → 行う割合（0〜1）。省いた種類は CALLER_RATES。打ち手は席ごとに作る（数える回数を席で分けるため）。"""
+    rate = dict(CALLER_RATES, **(rates or {}))
+    n = [0]
+
+    def fn(msg: dict) -> dict:
+        acts = msg["request"]["possible_actions"]
+        hora = next((a for a in acts if a["type"] == "hora"), None)
+        if hora is not None:
+            return hora
+        declined = []
+        for t in ("reach", "nukidora", "ankan", "kakan", "daiminkan", "pon", "chi", "ryukyoku"):
+            a = next((a for a in acts if a["type"] == t), None)
+            if a is None:
+                continue
+            n[0] += 1
+            x = int.from_bytes(hashlib.sha256(f"{seed}|{n[0]}".encode()).digest()[:8], "big") / 2 ** 64
+            if x < rate[t]:
+                return a
+            declined.append(t)
+        if "reach" in declined:                               # 立直を見送った：simple に立直の候補を見せない
+            msg = dict(msg, request=dict(msg["request"], possible_actions=[a for a in acts if a["type"] != "reach"]))
+        return simple(msg)
+    return fn
+
+
+caller = make_caller()
+
+BOTS: Dict[str, Callable[[dict], dict]] = {"tsumogiri": tsumogiri, "simple": simple, "caller": caller}
 
 
 def main(argv=None) -> int:

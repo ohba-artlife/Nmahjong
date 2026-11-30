@@ -506,6 +506,12 @@
         "rotate",
         "winner"
        ]
+      },
+      "tenpai_declaration": {
+       "enum": [
+        "auto",
+        "choice"
+       ]
       }
      },
      "additionalProperties": false

@@ -107,7 +107,10 @@ async function t(name, fn) { const c = await fn(); n++; console.log("ok", name +
     for (const c of selfplay) {
       const [rs, ts] = find(c.rs);
       const players = {};
-      for (let s = 0; s < rs.players; s++) players[s] = (c.bot === "simple" || (c.bot === "mix" && s % 2 === 0)) ? G.dealer.bots.simple(ts) : G.dealer.bots.tsumogiri;
+      for (let s = 0; s < rs.players; s++) {
+        if (c.bot === "caller") players[s] = G.dealer.bots.caller(ts, `js-${c.rs}/seat${s}`);
+        else players[s] = (c.bot === "simple" || (c.bot === "mix" && s % 2 === 0)) ? G.dealer.bots.simple(ts) : G.dealer.bots.tsumogiri;
+      }
       const d = new G.dealer.Dealer(rs, ts, { players });
       const rec = await d.play(k => NM.wall.build(ts, `${c.seed}-${k}`));
       assert.strictEqual(rec.id, c.id, `${c.rs} ${c.bot}`);

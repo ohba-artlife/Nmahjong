@@ -53,14 +53,17 @@ with open(os.path.join(OUT, "games.jsonl"), "w", encoding="utf-8") as f:
 
 # 同梱の打ち手同士の対局：Python の進行役が作った対局の id（JS の進行役が同じ種で同じ対局を作ることを確かめる）
 sp = []
-for name in ("nm-2p-1-mps", "nm-2p-4-mps", "nm-2p-7-mps", "nm-2p-10-mpsz", "nm-2p-13-mpsz", "tenhou-4p-tonpu-red", "tenhou-3p", "toutenkou-3p", "sakae-shibuya", "pocchi-house", "kansai-3p"):
+for name in ("nm-2p-1-mps", "nm-2p-4-mps", "nm-2p-7-mps", "nm-2p-10-mpsz", "nm-2p-13-mpsz", "tenhou-4p-tonpu-red", "tenhou-3p", "toutenkou-3p", "sakae-shibuya", "pocchi-house", "kansai-3p", "mleague", "wareme-de-pon"):
     rs = R.find(name=name)
     ts = TS.find(id=rs["tileset"]["id"])
     M = R.normalize(rs)["players"]
-    for bot in ("simple", "tsumogiri", "mix"):
+    for bot in ("simple", "tsumogiri", "mix", "caller"):
         if bot == "tsumogiri" and not name.startswith("nm-"):
             continue
-        pick = lambda s: B.BOTS["simple" if (bot == "simple" or (bot == "mix" and s % 2 == 0)) else "tsumogiri"]   # noqa: E731
+        if bot == "caller":
+            pick = lambda s: B.make_caller(f"js-{name}/seat{s}")   # noqa: E731
+        else:
+            pick = lambda s: B.BOTS["simple" if (bot == "simple" or (bot == "mix" and s % 2 == 0)) else "tsumogiri"]   # noqa: E731
         d = D.Dealer(rs, ts, players={s: GW.FunctionPlayer(pick(s), wants_events=False) for s in range(M)})
         rec = d.play(lambda k, st: W.build(ts, f"js-{name}-{bot}-{k}"))
         sp.append({"rs": name, "bot": bot, "seed": f"js-{name}-{bot}", "id": rec["id"], "rounds": len(rec["rounds"]), "final": rec["final"], "end": d.log[-1]})

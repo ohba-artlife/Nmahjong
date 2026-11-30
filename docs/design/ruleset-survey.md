@@ -68,7 +68,7 @@ Many parlours do not publish their number of chips, uma or number of red tiles o
 | 33 | Riichi while furiten: allowed (most organisations, Sakae) / not allowed (Kansai three-player, ZOO three-player) | None | riichi.furiten_riichi |
 | 34 | A concealed kan after riichi: allowed if the waits and composition do not change / not allowed (μ) | None | riichi.ankan_after |
 | 35 | Kuikae: not allowed / only the same tile not allowed (JPML) / allowed (μ) | bool | kuikae has three values |
-| 36 | Kan dora: turned at once for a concealed kan, after the discard for an open or added kan (Tenhou, Mahjong Soul) / at once for all (NPM, RMU, Kenko) | A single value | kan_timing by kind of kan |
+| 36 | Kan dora: turned at once for a concealed kan, after the discard for an open or added kan (Tenhou; Mahjong Soul: confirmed in actual play, 2026-11-29 and 30) / at once for all, when the kan is established (M.League, Saikouisen, RMU: stated in their rule texts). The official pages of NPM and JPML WRC give no timing | A single value | kan_timing by kind of kan |
 | 37 | Kokushi robbing a concealed kan: allowed (JPML) / not allowed (others). Ryuuiisou requires the green dragon (JPML). Chuuren is allowed in any suit | None | Three items in flow |
 | 38 | Double ron: riichi sticks and honba to the nearest winner / only the nearest player wins. Triple ron: only the nearest player / a draw | Possible | `kyotaku_to: kamicha` added |
 | 39 | Agari-yame: none (organisations) / only the dealer of the last round (Sakae) / automatic (Tenhou) / a forced end if first, and second or third place may choose to go on (Marchao) | enabled + when | `forced` in agari_yame |

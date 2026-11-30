@@ -412,49 +412,49 @@
    "id": "sha256:e09fc63d9abcd9ff9496833fb24c2f720c238775717f2242734e9fe182f20742"
   },
   {
-   "file": "nmahjong/data/rulesets/jpml-official_23c5d5b47352da86ceb40767a05e1ef778ee2ec50fd87691d4a45a1d7db29163.ruleset.json",
+   "file": "nmahjong/data/rulesets/jpml-official_59ce27b3ba6157c25a7ab4f9e67779b93591d6993d4347d436a1b4e296cf3464.ruleset.json",
    "name": "jpml-official",
-   "id": "sha256:23c5d5b47352da86ceb40767a05e1ef778ee2ec50fd87691d4a45a1d7db29163"
+   "id": "sha256:59ce27b3ba6157c25a7ab4f9e67779b93591d6993d4347d436a1b4e296cf3464"
   },
   {
-   "file": "nmahjong/data/rulesets/jpml-wrc-r_bb0d6218a6ec85979d980c6d9259af88116d7c84f830a62ac4d9ba23bafe2a9f.ruleset.json",
+   "file": "nmahjong/data/rulesets/jpml-wrc-r_2ff3c455c5d8e60ad1891041d49ccaff8f3d90857b7df0ecfc0e1c6669613755.ruleset.json",
    "name": "jpml-wrc-r",
-   "id": "sha256:bb0d6218a6ec85979d980c6d9259af88116d7c84f830a62ac4d9ba23bafe2a9f"
+   "id": "sha256:2ff3c455c5d8e60ad1891041d49ccaff8f3d90857b7df0ecfc0e1c6669613755"
   },
   {
-   "file": "nmahjong/data/rulesets/jpml-wrc_457a552f8c1e6490aece767475e7d34192a1200a17bef830dcb1f1c8bffc2351.ruleset.json",
+   "file": "nmahjong/data/rulesets/jpml-wrc_4f8681d811f6e704ab4689df1f135db50a1cfed84432dae63e2116eae2ce02bb.ruleset.json",
    "name": "jpml-wrc",
-   "id": "sha256:457a552f8c1e6490aece767475e7d34192a1200a17bef830dcb1f1c8bffc2351"
+   "id": "sha256:4f8681d811f6e704ab4689df1f135db50a1cfed84432dae63e2116eae2ce02bb"
   },
   {
-   "file": "nmahjong/data/rulesets/kansai-3p_1fc5a76247beb9e9874d3c67b9d0919f83ce03e3deaf437677bda62f586d226a.ruleset.json",
+   "file": "nmahjong/data/rulesets/kansai-3p_1956e95790f9f72e9583938ecaefc08b5f1add843f61ab9b412eb53284fee992.ruleset.json",
    "name": "kansai-3p",
-   "id": "sha256:1fc5a76247beb9e9874d3c67b9d0919f83ce03e3deaf437677bda62f586d226a"
+   "id": "sha256:1956e95790f9f72e9583938ecaefc08b5f1add843f61ab9b412eb53284fee992"
   },
   {
-   "file": "nmahjong/data/rulesets/kenko_bba72d18335bee9df8f227b791383fe262d7367917dcd86b9cda409b1ba22021.ruleset.json",
+   "file": "nmahjong/data/rulesets/kenko_4fef70d2d662d20905847d35efde5a86e1554c5d3f6cc04fb67165d3babcf341.ruleset.json",
    "name": "kenko",
-   "id": "sha256:bba72d18335bee9df8f227b791383fe262d7367917dcd86b9cda409b1ba22021"
+   "id": "sha256:4fef70d2d662d20905847d35efde5a86e1554c5d3f6cc04fb67165d3babcf341"
   },
   {
-   "file": "nmahjong/data/rulesets/marchao-3p_2880e8d16776048c204b89a099e4c551cc883afa5b60ab157f2dcdba7323c7e6.ruleset.json",
+   "file": "nmahjong/data/rulesets/marchao-3p_72fe32d36816b18f13b46b079ee2a92ba951f38e2e3c469fa4b6bcda77dc5d77.ruleset.json",
    "name": "marchao-3p",
-   "id": "sha256:2880e8d16776048c204b89a099e4c551cc883afa5b60ab157f2dcdba7323c7e6"
+   "id": "sha256:72fe32d36816b18f13b46b079ee2a92ba951f38e2e3c469fa4b6bcda77dc5d77"
   },
   {
-   "file": "nmahjong/data/rulesets/marchao-4p_c01493132ff1a15ea68055e94d6d75837b945fa1730e9d57277e2cc5529a781c.ruleset.json",
+   "file": "nmahjong/data/rulesets/marchao-4p_ffd7c52a96824fc4585801705249110e4df4350b1f3531e4ba4895e8976345b6.ruleset.json",
    "name": "marchao-4p",
-   "id": "sha256:c01493132ff1a15ea68055e94d6d75837b945fa1730e9d57277e2cc5529a781c"
+   "id": "sha256:ffd7c52a96824fc4585801705249110e4df4350b1f3531e4ba4895e8976345b6"
   },
   {
-   "file": "nmahjong/data/rulesets/mleague_3315b5098c78a1ece6ac2ed8de9828d00f274a841166e23b697af69abdb3be18.ruleset.json",
+   "file": "nmahjong/data/rulesets/mleague_a16ae32cbf9474483bb9f541c8d083a89fb0b14886d121e1d0f1677a6c83f1e2.ruleset.json",
    "name": "mleague",
-   "id": "sha256:3315b5098c78a1ece6ac2ed8de9828d00f274a841166e23b697af69abdb3be18"
+   "id": "sha256:a16ae32cbf9474483bb9f541c8d083a89fb0b14886d121e1d0f1677a6c83f1e2"
   },
   {
-   "file": "nmahjong/data/rulesets/mu_8406964a336695d54269dc742e37be2e81f4cfd13ee6b32908f2dac62ac643ed.ruleset.json",
+   "file": "nmahjong/data/rulesets/mu_4b260cd7903d1d2b4d066b21ef786934adafb76d828b3753eced200fce46e792.ruleset.json",
    "name": "mu",
-   "id": "sha256:8406964a336695d54269dc742e37be2e81f4cfd13ee6b32908f2dac62ac643ed"
+   "id": "sha256:4b260cd7903d1d2b4d066b21ef786934adafb76d828b3753eced200fce46e792"
   },
   {
    "file": "nmahjong/data/rulesets/nm-2p-1-m_c07450c7638ff74087747fc64688d291b01edbe59bc8458fb8a447e7a6236dde.ruleset.json",
@@ -537,54 +537,54 @@
    "id": "sha256:448a3e6f88a1c196eb65a94c854415a1d13ef682b0a5b4f8fa33a351f991638c"
   },
   {
-   "file": "nmahjong/data/rulesets/npm_1d341d9d006b51b532ae28ed97a26269f33393a059e25ad5c1925d83104beeff.ruleset.json",
+   "file": "nmahjong/data/rulesets/npm_7ffb8e4b6b0ee1690060c8e02425441b1aae8479d6489523693308f8058d87e9.ruleset.json",
    "name": "npm",
-   "id": "sha256:1d341d9d006b51b532ae28ed97a26269f33393a059e25ad5c1925d83104beeff"
+   "id": "sha256:7ffb8e4b6b0ee1690060c8e02425441b1aae8479d6489523693308f8058d87e9"
   },
   {
-   "file": "nmahjong/data/rulesets/open-riichi-house_000f664b5129cca72946a478113a953bbcae9af16237a4974ec7cea6a3758785.ruleset.json",
+   "file": "nmahjong/data/rulesets/open-riichi-house_606c13b1bcf760f3b0ea40e8e99cb9dad75caa42923d8fb0fe4740ace1e4d815.ruleset.json",
    "name": "open-riichi-house",
-   "id": "sha256:000f664b5129cca72946a478113a953bbcae9af16237a4974ec7cea6a3758785"
+   "id": "sha256:606c13b1bcf760f3b0ea40e8e99cb9dad75caa42923d8fb0fe4740ace1e4d815"
   },
   {
-   "file": "nmahjong/data/rulesets/pocchi-house_0e364c695da6137f62728cd36378a0f036ee19b0f27551a3146217ebdcfe5bc3.ruleset.json",
+   "file": "nmahjong/data/rulesets/pocchi-house_1625609be4ad9611995f8648fb77b56d4f2fa73382f1de63d53f34aaf9e118fe.ruleset.json",
    "name": "pocchi-house",
-   "id": "sha256:0e364c695da6137f62728cd36378a0f036ee19b0f27551a3146217ebdcfe5bc3"
+   "id": "sha256:1625609be4ad9611995f8648fb77b56d4f2fa73382f1de63d53f34aaf9e118fe"
   },
   {
-   "file": "nmahjong/data/rulesets/rmu-a_57bd41161d8b8780a38f048ce508bb419a17e8288689ba089b2a583b6f4f5fea.ruleset.json",
+   "file": "nmahjong/data/rulesets/rmu-a_440b5d86acf7bb0b126cf9728b88629e00c4f316bd30f426580233f2f4e444cd.ruleset.json",
    "name": "rmu-a",
-   "id": "sha256:57bd41161d8b8780a38f048ce508bb419a17e8288689ba089b2a583b6f4f5fea"
+   "id": "sha256:440b5d86acf7bb0b126cf9728b88629e00c4f316bd30f426580233f2f4e444cd"
   },
   {
-   "file": "nmahjong/data/rulesets/rmu-b_11aab47adca09560fd6d36c15fb250852a993dc72ca5e1e9891104ae56731a04.ruleset.json",
+   "file": "nmahjong/data/rulesets/rmu-b_5c07306d94b54aecd36fc2f88b34ea2ca9b4b8e810fef613a516de143ec4db9e.ruleset.json",
    "name": "rmu-b",
-   "id": "sha256:11aab47adca09560fd6d36c15fb250852a993dc72ca5e1e9891104ae56731a04"
+   "id": "sha256:5c07306d94b54aecd36fc2f88b34ea2ca9b4b8e810fef613a516de143ec4db9e"
   },
   {
-   "file": "nmahjong/data/rulesets/rmu-m_f3a8caf3bcd7c45221a4f06bf261c842a07f1f4e339bb8e79d5a1ebb984182b6.ruleset.json",
+   "file": "nmahjong/data/rulesets/rmu-m_c81a3e34daf23caab90cc2c0619cb5dc3e6fea259f4d7b7b72f6af4e653a285d.ruleset.json",
    "name": "rmu-m",
-   "id": "sha256:f3a8caf3bcd7c45221a4f06bf261c842a07f1f4e339bb8e79d5a1ebb984182b6"
+   "id": "sha256:c81a3e34daf23caab90cc2c0619cb5dc3e6fea259f4d7b7b72f6af4e653a285d"
   },
   {
-   "file": "nmahjong/data/rulesets/saikouisen-classic_47e2d6d1d914d7510087cc9deee3de7a86e3035f3463b8c42dfb3da799421bb6.ruleset.json",
+   "file": "nmahjong/data/rulesets/saikouisen-classic_12fefb96d08c85584851389c1109d446db2a43889e2471cf2696c9717cdbd8ba.ruleset.json",
    "name": "saikouisen-classic",
-   "id": "sha256:47e2d6d1d914d7510087cc9deee3de7a86e3035f3463b8c42dfb3da799421bb6"
+   "id": "sha256:12fefb96d08c85584851389c1109d446db2a43889e2471cf2696c9717cdbd8ba"
   },
   {
-   "file": "nmahjong/data/rulesets/saikouisen_a1bbfa1ba873d5005766ecad4b68aa306462430527d55e1819644353e5461a0b.ruleset.json",
+   "file": "nmahjong/data/rulesets/saikouisen_5f1a9954f8802c2e688f057c3c54951f33f01609e99cec68d0d8c0900e96c5fb.ruleset.json",
    "name": "saikouisen",
-   "id": "sha256:a1bbfa1ba873d5005766ecad4b68aa306462430527d55e1819644353e5461a0b"
+   "id": "sha256:5f1a9954f8802c2e688f057c3c54951f33f01609e99cec68d0d8c0900e96c5fb"
   },
   {
-   "file": "nmahjong/data/rulesets/sakae-shibuya_991911b377514c5847a7a15a17709b6474326d98954e165dc6a710d0b209b167.ruleset.json",
+   "file": "nmahjong/data/rulesets/sakae-shibuya_c81520b89e63d0e7d330a695f263356a434ef8c04527db128ed34fb767c827bf.ruleset.json",
    "name": "sakae-shibuya",
-   "id": "sha256:991911b377514c5847a7a15a17709b6474326d98954e165dc6a710d0b209b167"
+   "id": "sha256:c81520b89e63d0e7d330a695f263356a434ef8c04527db128ed34fb767c827bf"
   },
   {
-   "file": "nmahjong/data/rulesets/sports-mahjong_6fac9d43cd83067e30b907fc6641df30931bf1c215da8d1b8b570ad3c8f3a3f6.ruleset.json",
+   "file": "nmahjong/data/rulesets/sports-mahjong_21b0c6f41173d49a9c263383d374614ceb22cbb90ca44a709f3b6665c398ff00.ruleset.json",
    "name": "sports-mahjong",
-   "id": "sha256:6fac9d43cd83067e30b907fc6641df30931bf1c215da8d1b8b570ad3c8f3a3f6"
+   "id": "sha256:21b0c6f41173d49a9c263383d374614ceb22cbb90ca44a709f3b6665c398ff00"
   },
   {
    "file": "nmahjong/data/rulesets/tenhou-3p_e75033cd587f4fbb7eb4ac2a5b0026b0f3bb140947516b83ae3f80a1bb613c02.ruleset.json",
@@ -612,24 +612,24 @@
    "id": "sha256:bd7812547fa6a8640efc1baed8230228d246c2d748b243400ac1f169269d073c"
   },
   {
-   "file": "nmahjong/data/rulesets/toutenkou-3p_56062fb4d3414461552d77ebc01990979fd18d47b806377be816b6529b8115ac.ruleset.json",
+   "file": "nmahjong/data/rulesets/toutenkou-3p_9e0d51f08b9836d2a8dc16f950cd1c7a1706d36c855f432e9854a94f0decbc0d.ruleset.json",
    "name": "toutenkou-3p",
-   "id": "sha256:56062fb4d3414461552d77ebc01990979fd18d47b806377be816b6529b8115ac"
+   "id": "sha256:9e0d51f08b9836d2a8dc16f950cd1c7a1706d36c855f432e9854a94f0decbc0d"
   },
   {
-   "file": "nmahjong/data/rulesets/wareme-de-pon_400f0686fdbc5cad36e5a810af0c7fbbcd08306c69c705a62dcd761f7734537e.ruleset.json",
+   "file": "nmahjong/data/rulesets/wareme-de-pon_541fca05cf485a520bee26eb82291e6138694a37b02536655e54cd8cf8e35aca.ruleset.json",
    "name": "wareme-de-pon",
-   "id": "sha256:400f0686fdbc5cad36e5a810af0c7fbbcd08306c69c705a62dcd761f7734537e"
+   "id": "sha256:541fca05cf485a520bee26eb82291e6138694a37b02536655e54cd8cf8e35aca"
   },
   {
-   "file": "nmahjong/data/rulesets/zoo-3p_8c8cac27fb1d37d40fa9b00a59cc2a81a9b609f3a439f00edd4c5de40883114a.ruleset.json",
+   "file": "nmahjong/data/rulesets/zoo-3p_220763672d4fb147f003fa119d5017a332a37e095c6d03b3c0a2b33d9af1e6cc.ruleset.json",
    "name": "zoo-3p",
-   "id": "sha256:8c8cac27fb1d37d40fa9b00a59cc2a81a9b609f3a439f00edd4c5de40883114a"
+   "id": "sha256:220763672d4fb147f003fa119d5017a332a37e095c6d03b3c0a2b33d9af1e6cc"
   },
   {
-   "file": "nmahjong/data/rulesets/zoo-4p_823f50a8868fcad211c6a23b5937b0752c63769a4f79c56b6639d3a210ffb91a.ruleset.json",
+   "file": "nmahjong/data/rulesets/zoo-4p_92c3d85e9ffec5afb7c20771e113a9038f1775a1b997f1c11c1a706f0f9cc256.ruleset.json",
    "name": "zoo-4p",
-   "id": "sha256:823f50a8868fcad211c6a23b5937b0752c63769a4f79c56b6639d3a210ffb91a"
+   "id": "sha256:92c3d85e9ffec5afb7c20771e113a9038f1775a1b997f1c11c1a706f0f9cc256"
   }
  ]
 }

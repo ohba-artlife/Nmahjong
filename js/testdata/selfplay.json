@@ -66,6 +66,28 @@
   "end": "終了：飛び"
  },
  {
+  "rs": "nm-2p-1-mps",
+  "bot": "caller",
+  "seed": "js-nm-2p-1-mps-caller",
+  "id": "sha256:9117b9978d928c3fb480ae78054fc01a662bdcbbf3bf6ec7da291c879e30b1cb",
+  "rounds": 4,
+  "final": {
+   "scores": [
+    -21600,
+    71600
+   ],
+   "rank": [
+    2,
+    1
+   ],
+   "settled": [
+    -51.6,
+    51.6
+   ]
+  },
+  "end": "終了：飛び"
+ },
+ {
   "rs": "nm-2p-4-mps",
   "bot": "simple",
   "seed": "js-nm-2p-4-mps-simple",
@@ -127,6 +149,28 @@
    "settled": [
     33.3,
     -33.3
+   ]
+  },
+  "end": "終了：飛び"
+ },
+ {
+  "rs": "nm-2p-4-mps",
+  "bot": "caller",
+  "seed": "js-nm-2p-4-mps-caller",
+  "id": "sha256:65da7e5f72d81a43c9e91d27945905115c5c8e9a8ddd551087c50bf552cc3e1d",
+  "rounds": 6,
+  "final": {
+   "scores": [
+    -18100,
+    68100
+   ],
+   "rank": [
+    2,
+    1
+   ],
+   "settled": [
+    -48.1,
+    48.1
    ]
   },
   "end": "終了：飛び"
@@ -198,6 +242,28 @@
   "end": "終了：飛び"
  },
  {
+  "rs": "nm-2p-7-mps",
+  "bot": "caller",
+  "seed": "js-nm-2p-7-mps-caller",
+  "id": "sha256:08019b74df3fc30db216f1190bf788e01c5b6b87a4742e5825e4a1af040399bf",
+  "rounds": 4,
+  "final": {
+   "scores": [
+    32900,
+    17100
+   ],
+   "rank": [
+    1,
+    2
+   ],
+   "settled": [
+    12.9,
+    -12.9
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "nm-2p-10-mpsz",
   "bot": "simple",
   "seed": "js-nm-2p-10-mpsz-simple",
@@ -259,6 +325,28 @@
    "settled": [
     36.0,
     -36.0
+   ]
+  },
+  "end": "終了：飛び"
+ },
+ {
+  "rs": "nm-2p-10-mpsz",
+  "bot": "caller",
+  "seed": "js-nm-2p-10-mpsz-caller",
+  "id": "sha256:81b8944a44ce9cf92641c6e6ca1a9603d1dec0455b666db5884dfba3818e02c7",
+  "rounds": 6,
+  "final": {
+   "scores": [
+    59200,
+    -9200
+   ],
+   "rank": [
+    1,
+    2
+   ],
+   "settled": [
+    39.2,
+    -39.2
    ]
   },
   "end": "終了：飛び"
@@ -330,6 +418,28 @@
   "end": "終了：飛び"
  },
  {
+  "rs": "nm-2p-13-mpsz",
+  "bot": "caller",
+  "seed": "js-nm-2p-13-mpsz-caller",
+  "id": "sha256:13212024b28c8b5bf3c825013bb4464bc67e737ff8dff8718563943a2eefeb04",
+  "rounds": 5,
+  "final": {
+   "scores": [
+    29800,
+    20200
+   ],
+   "rank": [
+    1,
+    2
+   ],
+   "settled": [
+    9.8,
+    -9.8
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "tenhou-4p-tonpu-red",
   "bot": "simple",
   "seed": "js-tenhou-4p-tonpu-red-simple",
@@ -386,6 +496,34 @@
   "end": "終了：規定の局数"
  },
  {
+  "rs": "tenhou-4p-tonpu-red",
+  "bot": "caller",
+  "seed": "js-tenhou-4p-tonpu-red-caller",
+  "id": "sha256:d75c8c22cd0d4b7a0de5c5c9d1f545631feafe751777a9e970d4a845e1c78c5d",
+  "rounds": 5,
+  "final": {
+   "scores": [
+    15300,
+    45500,
+    14900,
+    24300
+   ],
+   "rank": [
+    3,
+    1,
+    4,
+    2
+   ],
+   "settled": [
+    -25,
+    56.0,
+    -35,
+    4
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "tenhou-3p",
   "bot": "simple",
   "seed": "js-tenhou-3p-simple",
@@ -436,10 +574,35 @@
   "end": "終了：規定の局数"
  },
  {
+  "rs": "tenhou-3p",
+  "bot": "caller",
+  "seed": "js-tenhou-3p-caller",
+  "id": "sha256:7aeb9ae2c1ee0d0d52bef29be47765e43de5f0a996824e527dca1bbcfa8464ce",
+  "rounds": 7,
+  "final": {
+   "scores": [
+    2100,
+    31200,
+    71700
+   ],
+   "rank": [
+    3,
+    2,
+    1
+   ],
+   "settled": [
+    -58,
+    -9,
+    67.0
+   ]
+  },
+  "end": "終了：和了止め"
+ },
+ {
   "rs": "toutenkou-3p",
   "bot": "simple",
   "seed": "js-toutenkou-3p-simple",
-  "id": "sha256:4e54e5fb0f1df9f94354b08df4f2dfd264c8df304da716bc16d8a82d51d35f9b",
+  "id": "sha256:3dac7bc4eb13912b82981456ef10e5627b16a9dc0180757ab62b3e1b5a432e45",
   "rounds": 11,
   "final": {
    "scores": [
@@ -464,7 +627,7 @@
   "rs": "toutenkou-3p",
   "bot": "mix",
   "seed": "js-toutenkou-3p-mix",
-  "id": "sha256:9a9cce4435a3fc76ead4150f2798fac1367f1433d6cb2ce37717f7eddff248ea",
+  "id": "sha256:2219172dc2bf95704464e5beb70a178297e852094a628e00f95feabb5f74afa4",
   "rounds": 3,
   "final": {
    "scores": [
@@ -486,10 +649,35 @@
   "end": "終了：飛び"
  },
  {
+  "rs": "toutenkou-3p",
+  "bot": "caller",
+  "seed": "js-toutenkou-3p-caller",
+  "id": "sha256:0a5d5c62880e88a00ab3f72fa86517e13e6e7331cef0f5a2db042c2191f2adde",
+  "rounds": 7,
+  "final": {
+   "scores": [
+    -11,
+    89,
+    72
+   ],
+   "rank": [
+    3,
+    1,
+    2
+   ],
+   "settled": [
+    -71.0,
+    59.0,
+    12.0
+   ]
+  },
+  "end": "終了：飛び"
+ },
+ {
   "rs": "sakae-shibuya",
   "bot": "simple",
   "seed": "js-sakae-shibuya-simple",
-  "id": "sha256:9196b0aabfe331e26070eb0bf467fc9ee063b8b543c2240914a68fe262f5313c",
+  "id": "sha256:ab4ca4196481a84b9a47dfc512edc4241dc3aec2d297d6d6a0f7646fdc5d911b",
   "rounds": 8,
   "final": {
    "scores": [
@@ -523,7 +711,7 @@
   "rs": "sakae-shibuya",
   "bot": "mix",
   "seed": "js-sakae-shibuya-mix",
-  "id": "sha256:a3db5185073de3b0882237170cdc3bd697be92b8721d42c3093c75b148d7c58a",
+  "id": "sha256:3b7d6bff42ef6d047bb3dd5bf8ffca62a44f61500db735b0b1170c5181699b21",
   "rounds": 9,
   "final": {
    "scores": [
@@ -554,10 +742,44 @@
   "end": "終了：規定の局数"
  },
  {
+  "rs": "sakae-shibuya",
+  "bot": "caller",
+  "seed": "js-sakae-shibuya-caller",
+  "id": "sha256:1f76fb72f7691589177f46e131ec5225857b4cc99ba4d5c42527cc0dc52ade86",
+  "rounds": 8,
+  "final": {
+   "scores": [
+    9500,
+    35000,
+    22000,
+    32500
+   ],
+   "rank": [
+    4,
+    1,
+    3,
+    2
+   ],
+   "settled": [
+    -50.5,
+    65.0,
+    -33.0,
+    17.5
+   ],
+   "chips": [
+    -4,
+    3,
+    0,
+    1
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "pocchi-house",
   "bot": "simple",
   "seed": "js-pocchi-house-simple",
-  "id": "sha256:53d7bb0576bc165b99954ee9feeb79b16950993f5d0e151144ee61569565fdd9",
+  "id": "sha256:401f9f97dcb4cdfde78d794b258db7ee1dcaf86fb5ca845bba03d3027b2290c0",
   "rounds": 9,
   "final": {
    "scores": [
@@ -591,7 +813,7 @@
   "rs": "pocchi-house",
   "bot": "mix",
   "seed": "js-pocchi-house-mix",
-  "id": "sha256:530b1b774be24f2f066eba5618c7ca6b0b145fa5dc260d012c9c3b37494144f5",
+  "id": "sha256:c81052ee88b784537f959fb249555e2647e93c6fa539051e45b285dc07c3529b",
   "rounds": 9,
   "final": {
    "scores": [
@@ -622,10 +844,44 @@
   "end": "終了：規定の局数"
  },
  {
+  "rs": "pocchi-house",
+  "bot": "caller",
+  "seed": "js-pocchi-house-caller",
+  "id": "sha256:31fe9fc33c041e0b1660c4e0d0026df1c604ad9a599876f8b6fdba70b26adc69",
+  "rounds": 10,
+  "final": {
+   "scores": [
+    33900,
+    41800,
+    17200,
+    7100
+   ],
+   "rank": [
+    2,
+    1,
+    3,
+    4
+   ],
+   "settled": [
+    23.9,
+    81.8,
+    -32.8,
+    -72.9
+   ],
+   "chips": [
+    -2,
+    6,
+    -2,
+    -2
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "kansai-3p",
   "bot": "simple",
   "seed": "js-kansai-3p-simple",
-  "id": "sha256:589c38c8a106467b2cc766e7145ffb265620856c0a1ead75ffb74645ed41841d",
+  "id": "sha256:fcd1a18bec363df8a9f670a11438a39f5d403f99ddac87ad8e268bb57705ac1d",
   "rounds": 11,
   "final": {
    "scores": [
@@ -650,7 +906,7 @@
   "rs": "kansai-3p",
   "bot": "mix",
   "seed": "js-kansai-3p-mix",
-  "id": "sha256:0cfaf3922332bb63b3927f08f9ef4479cf3900e33e8c17fb5f624bda4627573e",
+  "id": "sha256:5d9f803288c15fc0b9a3da17ed6fa5053681987ae2dcb7984ff314da7768737f",
   "rounds": 8,
   "final": {
    "scores": [
@@ -670,5 +926,198 @@
    ]
   },
   "end": "終了：規定の局数"
+ },
+ {
+  "rs": "kansai-3p",
+  "bot": "caller",
+  "seed": "js-kansai-3p-caller",
+  "id": "sha256:61fe00511bda3578300348c4b2a241478a5da08d562d88421f4ba50e5c709bdd",
+  "rounds": 8,
+  "final": {
+   "scores": [
+    31000,
+    60667,
+    -16667
+   ],
+   "rank": [
+    2,
+    1,
+    3
+   ],
+   "settled": [
+    1.0,
+    45.667,
+    -46.667
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "mleague",
+  "bot": "simple",
+  "seed": "js-mleague-simple",
+  "id": "sha256:d977319e96322711b2016f61466f3638caf97631a81f24a26dc16ba4efc3d630",
+  "rounds": 12,
+  "final": {
+   "scores": [
+    37700,
+    11900,
+    27100,
+    23300
+   ],
+   "rank": [
+    1,
+    4,
+    2,
+    3
+   ],
+   "settled": [
+    57.7,
+    -48.1,
+    7.1,
+    -16.7
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "mleague",
+  "bot": "mix",
+  "seed": "js-mleague-mix",
+  "id": "sha256:31643324467801137f0af354838eab5209ef66fc9417750b36ef86a148e1c482",
+  "rounds": 10,
+  "final": {
+   "scores": [
+    29600,
+    19300,
+    55500,
+    -4400
+   ],
+   "rank": [
+    2,
+    3,
+    1,
+    4
+   ],
+   "settled": [
+    9.6,
+    -20.7,
+    75.5,
+    -64.4
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "mleague",
+  "bot": "caller",
+  "seed": "js-mleague-caller",
+  "id": "sha256:7699e9122caacd3ee7008c2bf98616c61800fa2638e019b5f95f6fd2e01063a2",
+  "rounds": 10,
+  "final": {
+   "scores": [
+    7300,
+    22100,
+    35200,
+    35400
+   ],
+   "rank": [
+    4,
+    3,
+    2,
+    1
+   ],
+   "settled": [
+    -52.7,
+    -17.9,
+    15.2,
+    55.4
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "wareme-de-pon",
+  "bot": "simple",
+  "seed": "js-wareme-de-pon-simple",
+  "id": "sha256:ebbbc2358e6875eb6c80100699752f5bf7744923dae10bb79a62f8f574472e02",
+  "rounds": 4,
+  "final": {
+   "scores": [
+    14700,
+    37300,
+    15900,
+    32100
+   ],
+   "rank": [
+    4,
+    1,
+    3,
+    2
+   ],
+   "settled": [
+    -15.3,
+    27.3,
+    -14.1,
+    2.1
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "wareme-de-pon",
+  "bot": "mix",
+  "seed": "js-wareme-de-pon-mix",
+  "id": "sha256:c737f8db49bb038a2b2fced272715eb0a6bb437190113c65fea4e20dd0ca9133",
+  "rounds": 7,
+  "final": {
+   "scores": [
+    24000,
+    3200,
+    51700,
+    20100
+   ],
+   "rank": [
+    2,
+    4,
+    1,
+    3
+   ],
+   "settled": [
+    -6.0,
+    -26.8,
+    41.7,
+    -9.9
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "wareme-de-pon",
+  "bot": "caller",
+  "seed": "js-wareme-de-pon-caller",
+  "id": "sha256:468ee8f37bf2c5b156492fb29a72bcb9749141929a8ad642454370f25459e0fd",
+  "rounds": 6,
+  "final": {
+   "scores": [
+    14500,
+    44400,
+    82300,
+    -41200
+   ],
+   "rank": [
+    3,
+    2,
+    1,
+    4
+   ],
+   "settled": [
+    -15.5,
+    14.4,
+    72.3,
+    -71.2
+   ]
+  },
+  "end": "終了：飛び"
  }
 ]

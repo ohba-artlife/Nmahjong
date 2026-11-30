@@ -4,8 +4,8 @@ title: "Nmahjong: data formats for N-tile mahjong (tileset, ruleset, wall, recor
 type: software
 authors:
   - name: "ohba-artlife"
-version: "1.0.0"
-date-released: "2026-11-22"
+version: "1.1.0"
+date-released: "2026-11-30"
 license: MIT
 repository-code: "https://github.com/ohba-artlife/Nmahjong"
 keywords:

@@ -1,61 +1,67 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "wareme-de-pon",
+ "name": "toutenkou-3p",
  "tileset": {
-  "name": "mpsz",
-  "id": "sha256:a42613018724ca161585b15bae544fb4f8cb477a64efb3f944b0acb3d913db04"
+  "name": "mpsz-x28",
+  "id": "sha256:0ab7340460b78e3ff9e9444395c7e9b9370f5b4f02083cefd094f0c9df0cefb7"
  },
- "players": 4,
+ "players": 3,
  "hand_size": 13,
- "length": "east",
+ "length": "endless",
  "winds": [
   "E",
   "S",
-  "W",
-  "N"
+  "W"
  ],
  "unknown": [
-  "settlement.chips",
+  "settlement.uma",
+  "game_rules.scoring.kyotaku_points",
+  "game_rules.flow.riichi.min_points",
+  "game_rules.dora.kan",
+  "game_rules.flow.renchan",
+  "game_rules.flow.atozuke",
+  "game_rules.flow.double_ron",
+  "game_rules.pao",
   "game_rules.marks",
-  "game_rules.flow.open_riichi",
-  "game_rules.nagashi_mangan.as",
-  "game_rules.flow.ippatsu",
-  "game_rules.dora.ura"
+  "game_rules.flow.tenpai_declaration"
  ],
  "meta": {
-  "source": "https://ja.wikipedia.org/wiki/THE%E3%82%8F%E3%82%8C%E3%82%81DE%E3%83%9D%E3%83%B3",
-  "note": "THEわれめDEポン：東風戦（確定トップがいなければ帰り東、30,000 点を超えた人が出たら終了）、25000 持ち 30000 返し、オカはトップ取り、順位ウマなし、王牌 16・ドラ常時 2 枚、割れ目（和了の点が倍。ノーテン罰符・積み棒は倍にならない）、ダブロンは頭ハネ、流し満貫あり、途中流局は全部あり、聴牌連荘（全員ノーテンは親連荘）、和了止めの権利あり、トビあり（0 点ちょうどはトビにならない。トビ罰符 10000）、五本場から二翻縛り、オープン立直あり"
+  "source": [
+   "https://lag.jp/toutenko-rule/",
+   "https://mahjong-item.jp/toutenko/",
+   "https://www.mahjong-press.com/mahjong-else/three-player-mahjong-toutenkou/"
+  ],
+  "note": "東天紅（関東の三人打ち）の一般形：足し算の点数（1 翻 1 点、バンバン 2 点、親 1 点、本場 1 点＝親だけ、役満 50 点、カラス 20 点・鳴きカラス 10 点）、ロンは放銃者が、ツモは 2 人がそれぞれ同じ点を払う。一萬・九萬・北を抜く。チーなし、三色なし、流し満貫は役満。和了した人が次の親、場は東のまま、ノーテン罰符は場に 20 点（ノーテンの人が合計 20 点を払い、聴牌の人が受け取る）。区切りなし（50 点持ち 60 点返し、飛んだら終了）。王牌は 18 枚（補充用 16 枚＋9 幢目がドラ表示牌）、ドラは表と裏だけ。ドラ表示牌の隣までツモる（抜き・槓の補充は取ってある 16 枚から取り、局は短くならない）。一萬・九萬・北を手に残したままでは和了できない（国士無双・清老頭・字一色・四喜和だけは可）。店や仲間内で違いが大きい"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
-  "dead_wall": 16,
+  "dead_wall": 18,
   "dora_indicator": [
-   8,
-   10
-  ],
-  "ura_indicator": [
-   9,
-   11
-  ],
-  "kan_dora": [
-   6,
-   4,
-   2,
    0
   ],
-  "kan_ura": [
-   7,
-   5,
-   3,
+  "ura_indicator": [
    1
   ],
   "rinshan": [
+   16,
+   17,
    14,
    15,
    12,
-   13
+   13,
+   10,
+   11,
+   8,
+   9,
+   6,
+   7,
+   4,
+   5,
+   2,
+   3
   ],
+  "rinshan_reserved": true,
   "break": {
    "by": "dice"
   }
@@ -73,12 +79,12 @@
   "dora": {
    "indicator": true,
    "ura": true,
-   "kan": true,
-   "kan_ura": true,
+   "kan": false,
+   "kan_ura": false,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -88,18 +94,31 @@
    }
   },
   "nuki": {
-   "enabled": false
+   "enabled": true,
+   "tiles": [
+    "1m",
+    "9m",
+    "N"
+   ],
+   "value": 1,
+   "win_with_nuki_in_hand": false,
+   "as_yakuhai": "none",
+   "chan_nuki": false,
+   "pao": false,
+   "forbid_keep": false
   },
   "yaku": {
    "base": "riichi-standard",
    "overrides": {
-    "open_riichi": 1
+    "sanshoku": false,
+    "sanshoku_doukou": false,
+    "nagashi_mangan": "yakuman"
    },
    "chiitoi_four_of_kind": false
   },
   "nagashi_mangan": {
    "enabled": true,
-   "as": "tenpai_settlement",
+   "as": "yakuman",
    "noten_penalty": false,
    "renchan_if_dealer_tenpai": true
   },
@@ -118,10 +137,10 @@
    "open_tanyao": true,
    "atozuke": "allowed",
    "kuikae": "forbidden",
-   "chi": true,
+   "chi": false,
    "ippatsu": true,
    "riichi": {
-    "min_points": 1000,
+    "min_points": 1,
     "below_min": "forbidden",
     "without_draw": true,
     "on_houtei": true,
@@ -131,32 +150,27 @@
     "stick_if_ronned": false
    },
    "open_riichi": {
-    "enabled": true,
-    "han_total": 2,
-    "deal_in": "yakuman",
-    "exempt_prior_riichi": true,
-    "chaser_pays": true,
-    "with_double_riichi_han": 3
+    "enabled": false
    },
    "renchan": {
     "dealer_win": true,
     "dealer_tenpai": true,
-    "all_noten": true,
+    "all_noten": false,
     "draw": false,
     "by_bakaze": {}
    },
    "renchan_on_abort": true,
    "ryukyoku": {
-    "nine_terminals": true,
-    "four_winds": true,
-    "four_kans": true,
-    "four_riichi": true,
-    "three_ron": true
+    "nine_terminals": false,
+    "four_winds": false,
+    "four_kans": false,
+    "four_riichi": false,
+    "three_ron": false
    },
    "double_ron": false,
    "triple_ron": "head",
    "kyotaku_to": "kamicha",
-   "wareme": true,
+   "wareme": false,
    "kokushi_ankan_chankan": false,
    "ryuuiisou_requires_hatsu": false,
    "chuuren_any_suit": true,
@@ -167,17 +181,19 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "next_dealer": "winner",
+   "tenpai_declaration": "choice"
   },
   "scoring": {
-   "table": "standard",
+   "table": "additive",
    "honba_points": 300,
-   "kyotaku_points": 1000,
-   "noten_penalty": 3000,
+   "kyotaku_points": 1,
+   "noten_penalty": 30,
    "mangan_round_up": true,
    "round_to": 100,
    "fu": {
-    "enabled": true,
+    "enabled": false,
     "double_wind_pair": 2,
     "rinshan_tsumo_fu": 2,
     "chiitoi": "25fu_2han",
@@ -193,12 +209,26 @@
     "stack_with_normal": false
    },
    "shibari": {
-    "from_honba": 5,
+    "from_honba": null,
     "han": 2,
     "exclude_dora": true
    },
    "tsumo_loss": "none",
-   "payment": "standard"
+   "payment": "standard",
+   "additive": {
+    "per_han": 1,
+    "base": 2,
+    "dealer": 1,
+    "honba": 1,
+    "honba_dealer_only": true,
+    "multiplier": 1,
+    "round_to": 1,
+    "yakuman": 50,
+    "karasu": {
+     "menzen": 20,
+     "open": 10
+    }
+   }
   },
   "penalties": {
    "chombo": {
@@ -218,25 +248,18 @@
    "enabled": true,
    "at": 0,
    "exact_zero_is_tobi": false,
-   "penalty_points": 10000,
-   "penalty_to": "tenpai_players",
-   "on_noten_penalty": true
+   "on_noten_penalty": true,
+   "penalty_points": 0,
+   "penalty_to": "none"
   },
   "negative_points": "continue",
   "cold_points": null,
   "time_limit_sec": null,
   "extension": {
-   "enabled": true,
-   "until_points": 30000,
-   "max_rounds": 4,
-   "once": true,
-   "renchan_first": false
+   "enabled": false
   },
   "agari_yame": {
-   "enabled": true,
-   "when": "last_round",
-   "forced": false,
-   "others_may_continue": false
+   "enabled": false
   },
   "tenpai_yame": {
    "enabled": false
@@ -244,15 +267,14 @@
   "max_honba": null
  },
  "settlement": {
-  "start_points": 25000,
-  "return_points": 30000,
+  "start_points": 50,
+  "return_points": 60,
   "unit": {
    "name": "pt",
-   "points_per_unit": 1000,
-   "decimals": 1
+   "points_per_unit": 1,
+   "decimals": 0
   },
   "uma": [
-   0,
    0,
    0,
    0
@@ -271,5 +293,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:400f0686fdbc5cad36e5a810af0c7fbbcd08306c69c705a62dcd761f7734537e"
+ "id": "sha256:9e0d51f08b9836d2a8dc16f950cd1c7a1706d36c855f432e9854a94f0decbc0d"
 }

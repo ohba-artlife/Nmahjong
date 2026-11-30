@@ -100,6 +100,7 @@ ENABLED_DEFAULTS: Dict[str, Dict[str, Any]] = {
 OPTIONAL_KEYS: Dict[str, Any] = {
     "game_rules.flow.next_dealer": "rotate",                 # rotate＝親は順に回る、winner＝和了した人が次の親
     "game_rules.scoring.tsumo_table": None,                   # 三人打ちの子のツモの払いの表 {"ロンの点": [親の払い, 子の払い]}
+    "game_rules.flow.tenpai_declaration": "auto",           # 流局のときの聴牌。auto＝手牌から決まる、choice＝立直者以外は本人が聴牌・不聴を選ぶ
     "game_rules.yaku.wheel": "2to8",                          # 大車輪の形。2to8＝一色の 2〜8 の七対子、any_suit＝清一色の七対子ならどれでも
 }
 # scoring.table＝additive のときだけ持つ項目の既定
@@ -599,6 +600,8 @@ def validate(rs: dict, ts: Optional[dict] = None, search_dirs=()) -> Tuple[dict,
         errs.append("scoring.additive は table＝additive のときだけ")
     if "next_dealer" in fl and fl["next_dealer"] not in ("rotate", "winner"):
         errs.append("flow.next_dealer は rotate か winner")
+    if "tenpai_declaration" in fl and fl["tenpai_declaration"] not in ("auto", "choice"):
+        errs.append("flow.tenpai_declaration は auto か choice")
     if "tsumo_table" in sc:
         tt = sc["tsumo_table"]
         if M != 3:

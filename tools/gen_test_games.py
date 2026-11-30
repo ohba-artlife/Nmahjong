@@ -23,12 +23,10 @@ from nmahjong import bots as B, dealer as D, gateway as GW, record as REC, rules
 
 OUT = os.path.join(ROOT, "tests", "data", "corpus", "selfplay-13.jsonl")
 GAMES = [("tenhou-4p-hanchan-red", 49), ("tenhou-3p", 17)]        # （同梱ルールの名前、種の番号）
-# 鳴く・宣言する確率（残りは見送り）。打牌は同梱の打ち手 simple と同じ（孤立した牌から）
-RATES = {"reach": 0.9, "nukidora": 0.9, "ankan": 0.6, "kakan": 0.6, "daiminkan": 0.4, "pon": 0.3, "chi": 0.2, "ryukyoku": 1.0}
-
-
-def caller(seed: str):
-    """種で判断が決まる打ち手。和了れるなら和了。立直・抜き・カン・ポン・チー・九種九牌は RATES の確率で行う。"""
+# 鳴く・宣言する打ち手。割合は同梱の bots.CALLER_RATES、打牌は同梱の打ち手 simple と同じ（孤立した牌から）。
+# 同梱の bots.make_caller と違う所が 1 つある：立直を見送っても、残りを simple に任せるので結局立直する。
+# 試験が当てにしている対局（局数・槍槓など）を変えないために、この対局を作った時の打ち方のまま置いてある。
+def caller(seed):
     n = [0]
 
     def fn(msg):
@@ -42,7 +40,7 @@ def caller(seed: str):
                 continue
             n[0] += 1
             x = int.from_bytes(hashlib.sha256(f"{seed}|{n[0]}".encode()).digest()[:8], "big") / 2 ** 64
-            if x < RATES[t]:
+            if x < B.CALLER_RATES[t]:
                 return a
         return B.simple(msg)
     return fn

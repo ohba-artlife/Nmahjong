@@ -736,10 +736,11 @@ def context_at(rec: dict, round_index: int, upto: int, who: int, frm: int, tile:
 
 
 def ura_indicators(wall: dict, norm: dict, n_dora: int) -> List[int]:
-    """めくられたドラ表示が n_dora 枚のときの裏ドラ表示牌（1 枚目＋カン裏）。"""
+    """めくられたドラ表示が n_dora 枚のときの裏ドラ表示牌（はじめからめくってあるぶん＋カン裏）。"""
     g = norm["game_rules"]
-    n_kan = max(0, n_dora - 1) if g["dora"].get("kan_ura") else 0
-    return _indicators_from_wall(wall, norm, 1, "ura_indicator", "kan_ura")[:1] + _indicators_from_wall(wall, norm, n_kan, "kan_ura", "kan_ura")
+    n0 = min(n_dora, max(1, len(norm["wall_rules"].get("dora_indicator", []))))
+    n_kan = max(0, n_dora - n0) if g["dora"].get("kan_ura") else 0
+    return _indicators_from_wall(wall, norm, n0, "ura_indicator", "ura_indicator")[:n0] + _indicators_from_wall(wall, norm, n_kan, "kan_ura", "kan_ura")
 
 
 def judge_win(rec: dict, round_index: int, at: int, rs: dict, ts: dict, walls: Optional[Dict[str, dict]] = None) -> dict:

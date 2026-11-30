@@ -1,10 +1,10 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "jpml-wrc-r",
+ "name": "rmu-a",
  "tileset": {
   "name": "mpsz",
-  "id": "sha256:a42613018724ca161585b15bae544fb4f8cb477a64efb3f944b0acb3d913db04"
+  "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
  },
  "players": 4,
  "hand_size": 13,
@@ -16,11 +16,11 @@
   "N"
  ],
  "unknown": [
-  "end.tobi"
+  "game_rules.flow.tenpai_declaration"
  ],
  "meta": {
-  "source": "https://www.ma-jan.or.jp/column_other/115081.html",
-  "note": "連盟 WRC-R：WRC ＋ 赤 3、30-10"
+  "source": "https://rmu.jp/rule",
+  "note": "RMU A：30000/30000、15-5、一発裏カンあり、途中流局なし、上家優先、箱下でも続行、数え 13、役満の重複あり、包なし"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -70,8 +70,8 @@
    "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -92,11 +92,7 @@
    "enabled": false
   },
   "pao": {
-   "yakuman": [
-    "daisangen",
-    "daisuushii",
-    "suukantsu"
-   ],
+   "yakuman": [],
    "tsumo": "full",
    "ron": "split",
    "honba_kyotaku": "discarder",
@@ -140,7 +136,7 @@
    "triple_ron": "head",
    "kyotaku_to": "kamicha",
    "wareme": false,
-   "kokushi_ankan_chankan": true,
+   "kokushi_ankan_chankan": false,
    "ryuuiisou_requires_hatsu": false,
    "chuuren_any_suit": true,
    "max_kans": 4,
@@ -150,7 +146,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -170,9 +167,9 @@
    },
    "limits": {
     "sanbaiman_from": 11,
-    "kazoe_from": null,
+    "kazoe_from": 13,
     "yakuman_base": 4,
-    "max_multiple": 1,
+    "max_multiple": 6,
     "stack_with_normal": false
    },
    "shibari": {
@@ -186,7 +183,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 30,
+    "value": 20,
     "replay": true,
     "honba_increase": false
    },
@@ -223,10 +220,10 @@
    "decimals": 1
   },
   "uma": [
-   30,
-   10,
-   -10,
-   -30
+   15,
+   5,
+   -5,
+   -15
   ],
   "oka": "none",
   "tie": "split",
@@ -242,5 +239,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:bb0d6218a6ec85979d980c6d9259af88116d7c84f830a62ac4d9ba23bafe2a9f"
+ "id": "sha256:440b5d86acf7bb0b126cf9728b88629e00c4f316bd30f426580233f2f4e444cd"
 }

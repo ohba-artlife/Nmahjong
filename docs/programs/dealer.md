@@ -37,10 +37,12 @@ d.log          # the reason for the end
 
 | Argument | When it is asked | When it is not passed |
 |---|---|---|
-| `choose(kind, seat, scores) -> bool` (`opt.choose` in JavaScript) | kind = `agari_yame` / `tenpai_yame`: a dealer in first place who would continue in the last round is asked whether to stop (rules with forced=false). `agari_yame_not_top`: a dealer in second or third place is asked whether to stop (rules with others_may_continue). True stops | A dealer in first place stops. A dealer in second or third place goes on |
+| `choose(kind, seat, scores) -> bool` (`opt.choose` in JavaScript) | kind = `agari_yame` / `tenpai_yame`: a dealer in first place who would continue in the last round is asked whether to stop (rules with forced=false). `agari_yame_not_top`: a dealer in second or third place is asked whether to stop (rules with others_may_continue). True stops. `tenpai` (rules with flow.tenpai_declaration=choice): at an exhaustive draw each player whose hand is tenpai, except players in riichi, is asked in order from the dealer whether to declare tenpai. True declares tenpai (in JavaScript this kind may return a Promise) | A dealer in first place stops. A dealer in second or third place goes on. Everyone who is tenpai declares tenpai |
 | `clock() -> seconds` (`opt.clock` in JavaScript) | Under a rule with a time limit (end.time_limit_sec), each time a round ends | The real clock (time elapsed since the start) |
 
-Command: `python3 -m nmahjong play RULESET [--seed S] [--bot simple|tsumogiri] [--player SEAT=COMMAND] [--out DIR] [--loose] [--allow-unsupported]`
+**Items decided when the game closes**: `play(walls, started_at=…, ended_at=fn)` (`opt.top` in JavaScript). An item given as a function is called when the game is closed and its result is written, so the end time can be part of the record. The id of a record is the hash of its content: adding an item to a finished record changes the id, so give such items here.
+
+Command: `python3 -m nmahjong play RULESET [--seed S] [--bot simple|tsumogiri|caller] [--player SEAT=COMMAND] [--out DIR] [--loose] [--allow-unsupported]`
 
 ## 1. What the game runner decides (all of it follows the settings of the ruleset)
 
@@ -81,7 +83,7 @@ Not looked at when comparing: the order of the tiles of the winning hand, of the
 
 **The same when decisions are requested through the gateway**: when the list of legal actions is made and each response is confirmed to be in it while running again, the 1,005 Tenhou games and 1,518 games of N-tile mahjong are all the same (one Tenhou game became the same after this check led to fixing a misreading of the response for a ron on a North set aside). The legal actions include furiten in the same turn, furiten after riichi and whether a yaku exists, and every win in the real games was among them.
 
-**One game connected to players**: bundled simple players played each other, two games for each of the 46 bundled rulesets (`python3 tools/selfplay_all.py`). All 92 games of the 46 rulesets run to the end and the resulting records pass verification (1, 4, 7, 10 and 13 tiles; four players; three players). With players that only discard the drawn tile, kansai-3p does not end (in the south round the dealer always continues on a draw and there is no tobi, so nobody wins; it is cut off at 1,000 rounds). The same game results with a player that is another program.
+**One game connected to players**: the bundled players played each other, four games for each of the 46 bundled rulesets: two with simple (which does not call) and two with caller (which calls and makes kans) (`python3 tools/selfplay_all.py`). All 184 games of the 46 rulesets run to the end and the resulting records pass verification (1, 4, 7, 10 and 13 tiles; four players; three players; 2,734 chi, pon, kans and nuki in total; 2026-11-29). With players that only discard the drawn tile, kansai-3p does not end (in the south round the dealer always continues on a draw and there is no tobi, so nobody wins; it is cut off at 1,000 rounds). The same game results with a player that is another program.
 
 **What this check decided or fixed**
 - One item was added to the ruleset: `flow.riichi.stick_if_ronned` (the riichi stick when the declaration tile is ronned). The separate implementation of N-tile mahjong put the stick out at the moment of declaration (the winner takes it). Tenhou does not. **The ids of all bundled rulesets changed**
@@ -127,5 +129,6 @@ Also: chombo (penalties) does not occur, because the game runner accepts only le
 |---|---|
 | tsumogiri | Does nothing: discards the drawn tile, passes |
 | simple | Wins if it can, declares riichi if it can, discards isolated tiles first. Does not call |
+| caller | Also calls: riichi, nuki dora, kans, pon, chi and the nine-terminals draw, each at a fixed rate (`bots.CALLER_RATES`); otherwise the same as simple. It uses no random numbers: a decision is fixed by a seed and by how many times it has been asked, so the same seed gives the same game. Make one for each seat with `bots.make_caller(seed, rates)` (`dealer.bots.caller(ts, seed, rates)` in JavaScript, which makes the same decisions) |
 
 As a separate program: `python3 -m nmahjong.bots simple` (one JSON per line on standard input; it answers a request_action with one line). It serves as a template for a player of your own.

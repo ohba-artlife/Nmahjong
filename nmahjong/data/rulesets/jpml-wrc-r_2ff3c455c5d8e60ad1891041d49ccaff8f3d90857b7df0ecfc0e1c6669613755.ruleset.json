@@ -1,7 +1,7 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "zoo-4p",
+ "name": "jpml-wrc-r",
  "tileset": {
   "name": "mpsz",
   "id": "sha256:a42613018724ca161585b15bae544fb4f8cb477a64efb3f944b0acb3d913db04"
@@ -16,20 +16,13 @@
   "N"
  ],
  "unknown": [
-  "settlement.uma",
-  "settlement.start_points",
-  "settlement.return_points",
-  "game_rules.marks",
-  "settlement.chips",
-  "settlement.payout",
-  "game_rules.nagashi_mangan.as"
+  "end.tobi",
+  "game_rules.flow.tenpai_declaration",
+  "game_rules.dora.kan_timing"
  ],
  "meta": {
-  "source": [
-   "https://mj-zoo.jp/rule.html",
-   "https://jan39.com/shop/12399/rule/"
-  ],
-  "note": "麻雀 ZOO 四人：0 点未満または 55000 点以上で終了、嶺上 0 符、連風牌の雀頭 2 符、役牌単騎 2 符、途中流局あり（九種九牌・四風連打・トリプルロン・四開カン）、流し満貫あり、親は聴牌連荘、ダブロンあり（積み棒・親権は頭ハネ）。鳴き祝儀あり（鳴いていても祝儀が付く。何に何枚付くかは出典に無いので、祝儀の規則は書いていない）"
+  "source": "https://www.ma-jan.or.jp/column_other/115081.html",
+  "note": "連盟 WRC-R：WRC ＋ 赤 3、30-10"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -79,8 +72,8 @@
    "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -98,10 +91,7 @@
    "chiitoi_four_of_kind": false
   },
   "nagashi_mangan": {
-   "enabled": true,
-   "as": "tenpai_settlement",
-   "noten_penalty": false,
-   "renchan_if_dealer_tenpai": true
+   "enabled": false
   },
   "pao": {
    "yakuman": [
@@ -142,17 +132,17 @@
    },
    "renchan_on_abort": true,
    "ryukyoku": {
-    "nine_terminals": true,
-    "four_winds": true,
-    "four_kans": true,
+    "nine_terminals": false,
+    "four_winds": false,
+    "four_kans": false,
     "four_riichi": false,
-    "three_ron": true
+    "three_ron": false
    },
-   "double_ron": true,
+   "double_ron": false,
    "triple_ron": "head",
    "kyotaku_to": "kamicha",
    "wareme": false,
-   "kokushi_ankan_chankan": false,
+   "kokushi_ankan_chankan": true,
    "ryuuiisou_requires_hatsu": false,
    "chuuren_any_suit": true,
    "max_kans": 4,
@@ -162,7 +152,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -174,11 +165,11 @@
    "fu": {
     "enabled": true,
     "double_wind_pair": 2,
-    "rinshan_tsumo_fu": 0,
+    "rinshan_tsumo_fu": 2,
     "chiitoi": "25fu_2han",
     "open_pinfu_fu": 30,
     "menzen_tsumo_pinfu": true,
-    "yakuhai_tanki_fu": 2
+    "yakuhai_tanki_fu": 0
    },
    "limits": {
     "sanbaiman_from": 11,
@@ -198,7 +189,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 20,
+    "value": 30,
     "replay": true,
     "honba_increase": false
    },
@@ -210,15 +201,10 @@
  },
  "end": {
   "tobi": {
-   "enabled": true,
-   "at": 0,
-   "exact_zero_is_tobi": false,
-   "on_noten_penalty": true,
-   "penalty_points": 0,
-   "penalty_to": "none"
+   "enabled": false
   },
   "negative_points": "continue",
-  "cold_points": 55000,
+  "cold_points": null,
   "time_limit_sec": null,
   "extension": {
    "enabled": false
@@ -232,7 +218,7 @@
   "max_honba": null
  },
  "settlement": {
-  "start_points": 25000,
+  "start_points": 30000,
   "return_points": 30000,
   "unit": {
    "name": "pt",
@@ -245,7 +231,7 @@
    -10,
    -30
   ],
-  "oka": "to_first",
+  "oka": "none",
   "tie": "split",
   "dealer_takes_all": false,
   "chips": [],
@@ -259,5 +245,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:823f50a8868fcad211c6a23b5937b0752c63769a4f79c56b6639d3a210ffb91a"
+ "id": "sha256:2ff3c455c5d8e60ad1891041d49ccaff8f3d90857b7df0ecfc0e1c6669613755"
 }

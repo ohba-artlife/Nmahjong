@@ -1,54 +1,65 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "mu",
+ "name": "kansai-3p",
  "tileset": {
-  "name": "mpsz",
-  "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
+  "name": "mpsz-x28",
+  "id": "sha256:5b8c5f68ce9e13fab6839a7dcfdfc4db12879c114976e5325586e4dc7a728606"
  },
- "players": 4,
+ "players": 3,
  "hand_size": 13,
  "length": "east_south",
  "winds": [
   "E",
   "S",
-  "W",
-  "N"
+  "W"
  ],
  "unknown": [
-  "game_rules.flow.atozuke",
-  "game_rules.flow.riichi.without_draw"
+  "settlement.uma",
+  "settlement.start_points",
+  "settlement.return_points",
+  "end.tobi",
+  "game_rules.scoring.noten_penalty",
+  "game_rules.flow.tenpai_declaration",
+  "game_rules.dora.kan_timing"
  ],
  "meta": {
-  "source": "https://mj.maku.blog/p/triuood/",
-  "note": "麻将連合 μ：30000/30000、順位点 12-4、一発・裏・カンドラ・赤なし、途中流局なし、頭ハネ（三家和も）、流し満貫・人和なし、数え役満なし、役満の複合なし、喰い替え可、連風牌の雀頭 2 符、包（大三元・大四喜。ツモ責任払い、ロン折半）、立直後の暗槓不可、30 符 4 翻は 7700、箱割れ終了なし、−20P"
+  "source": [
+   "https://ameblo.jp/kansai3mj/entry-12100946684.html",
+   "https://ja.wikipedia.org/wiki/%E4%B8%89%E4%BA%BA%E9%BA%BB%E9%9B%80"
+  ],
+  "note": "関西サンマ一般：五筒・五索は全部赤（ドラ）、嶺上牌は 8 枚でその隣がドラ表示牌、抜きドラ 4 枚（出典の多数派は店ごとの華牌を抜く形。華牌は店ごとに違うので、ここでは出典にある北抜きの形にしてある。北は、北や字牌が要る役満のほかは手の内に使えない）、完全先付け（喰いタン・後付け・片和了なし）、チーなし、フリテン立直不可、1000 点単位（100 点棒なし）、積み棒 1000 点、ツモ損なし（丸取り。子のツモは満貫 5000-3000、跳満 8000-4000、倍満 10000-6000、三倍満 16000-8000、役満 20000-12000、親のツモはロンの半分ずつ）、南場は親ノーテン連荘、大車輪（清一色七対子）は役満、小車輪（混一色七対子）6 翻、四連刻は役満、三連刻・三風 2 翻、七対子の 4 枚使いあり、流し役満、数え 14"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
   "dead_wall": 14,
   "dora_indicator": [
-   8
+   4
   ],
   "ura_indicator": [
-   9
+   5
   ],
   "kan_dora": [
-   6,
-   4,
    2,
-   0
+   0,
+   -2,
+   -4
   ],
   "kan_ura": [
-   7,
-   5,
    3,
-   1
+   1,
+   -1,
+   -3
   ],
   "rinshan": [
    12,
    13,
    10,
-   11
+   11,
+   8,
+   9,
+   6,
+   7
   ],
   "break": {
    "by": "dice"
@@ -66,13 +77,13 @@
   "mark_overrides": [],
   "dora": {
    "indicator": true,
-   "ura": false,
-   "kan": false,
-   "kan_ura": false,
+   "ura": true,
+   "kan": true,
+   "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -82,20 +93,41 @@
    }
   },
   "nuki": {
-   "enabled": false
+   "enabled": true,
+   "tiles": [
+    "N"
+   ],
+   "value": 1,
+   "win_with_nuki_in_hand": false,
+   "as_yakuhai": "none",
+   "chan_nuki": false,
+   "pao": false,
+   "forbid_keep": false
   },
   "yaku": {
    "base": "riichi-standard",
-   "overrides": {},
-   "chiitoi_four_of_kind": false
+   "overrides": {
+    "daisharin": "yakuman",
+    "shousharin": 6,
+    "suurenkou": "yakuman",
+    "sanrenkou": 2,
+    "sanpuu": 2,
+    "nagashi_mangan": "yakuman"
+   },
+   "chiitoi_four_of_kind": true,
+   "wheel": "any_suit"
   },
   "nagashi_mangan": {
-   "enabled": false
+   "enabled": true,
+   "as": "yakuman",
+   "noten_penalty": false,
+   "renchan_if_dealer_tenpai": true
   },
   "pao": {
    "yakuman": [
     "daisangen",
-    "daisuushii"
+    "daisuushii",
+    "suukantsu"
    ],
    "tsumo": "full",
    "ron": "split",
@@ -103,18 +135,18 @@
    "daiminkan_rinshan": false
   },
   "flow": {
-   "open_tanyao": true,
-   "atozuke": "allowed",
-   "kuikae": "allowed",
-   "chi": true,
-   "ippatsu": false,
+   "open_tanyao": false,
+   "atozuke": "kanzen_sakizuke",
+   "kuikae": "forbidden",
+   "chi": false,
+   "ippatsu": true,
    "riichi": {
     "min_points": 1000,
     "below_min": "forbidden",
     "without_draw": true,
     "on_houtei": true,
-    "furiten_riichi": true,
-    "ankan_after": "none",
+    "furiten_riichi": false,
+    "ankan_after": "if_shape_unchanged",
     "stick_at_end": "stays",
     "stick_if_ronned": false
    },
@@ -126,7 +158,13 @@
     "dealer_tenpai": true,
     "all_noten": false,
     "draw": false,
-    "by_bakaze": {}
+    "by_bakaze": {
+     "S": {
+      "dealer_tenpai": true,
+      "dealer_noten": true,
+      "all_noten": true
+     }
+    }
    },
    "renchan_on_abort": true,
    "ryukyoku": {
@@ -150,15 +188,16 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
-   "honba_points": 300,
+   "honba_points": 1000,
    "kyotaku_points": 1000,
    "noten_penalty": 3000,
-   "mangan_round_up": false,
-   "round_to": 100,
+   "mangan_round_up": true,
+   "round_to": 1000,
    "fu": {
     "enabled": true,
     "double_wind_pair": 2,
@@ -170,7 +209,7 @@
    },
    "limits": {
     "sanbaiman_from": 11,
-    "kazoe_from": null,
+    "kazoe_from": 14,
     "yakuman_base": 4,
     "max_multiple": 1,
     "stack_with_normal": false
@@ -180,8 +219,30 @@
     "han": 2,
     "exclude_dora": true
    },
-   "tsumo_loss": "none",
-   "payment": "standard"
+   "tsumo_loss": "marudori",
+   "payment": "standard",
+   "tsumo_table": {
+    "8000": [
+     5000,
+     3000
+    ],
+    "12000": [
+     8000,
+     4000
+    ],
+    "16000": [
+     10000,
+     6000
+    ],
+    "24000": [
+     16000,
+     8000
+    ],
+    "32000": [
+     20000,
+     12000
+    ]
+   }
   },
   "penalties": {
    "chombo": {
@@ -215,7 +276,7 @@
   "max_honba": null
  },
  "settlement": {
-  "start_points": 30000,
+  "start_points": 25000,
   "return_points": 30000,
   "unit": {
    "name": "pt",
@@ -223,12 +284,11 @@
    "decimals": 1
   },
   "uma": [
-   12,
-   4,
-   -4,
-   -12
+   0,
+   0,
+   0
   ],
-  "oka": "none",
+  "oka": "to_first",
   "tie": "split",
   "dealer_takes_all": false,
   "chips": [],
@@ -242,5 +302,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:8406964a336695d54269dc742e37be2e81f4cfd13ee6b32908f2dac62ac643ed"
+ "id": "sha256:1956e95790f9f72e9583938ecaefc08b5f1add843f61ab9b412eb53284fee992"
 }

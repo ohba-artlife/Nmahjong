@@ -76,6 +76,9 @@ class Recorder:
             dora = exp if dora is None else dora
         if dora is not None:
             evs.append({"t": "dora", "tile": dora})
+        if wall is not None:                                  # はじめから何枚かめくるルール（ドラ常時 2 枚など）：2 枚目からも山から積む
+            for o in wr.get("dora_indicator", [])[1:]:
+                evs.append({"t": "dora", "tile": wall["order"][self._live_end + o]})
         self._wall = wall
         self._rin_i = 0
         self._riichi_at = None
@@ -98,14 +101,15 @@ class Recorder:
         return rnd
 
     def finish(self, final: Optional[dict] = None, end: str = "finished", **top) -> dict:
-        """対局を閉じる。final を省くと最後の局の持ち点から順位と精算を計算する（残った供託は stick_at_end に従う）。"""
+        """対局を閉じる。final を省くと最後の局の持ち点から順位と精算を計算する（残った供託は stick_at_end に従う）。
+        top：上の段に足す項目（started_at など）。値が関数なら、ここで呼んだ結果を入れる（ended_at のように、閉じるときに決まる値）。"""
         if self._open:
             raise ValidationError("局が終わっていない（end_round が先）")
         if not self.rec["rounds"]:
             raise ValidationError("局が 1 つも無い")
         rec = self.rec
         rec["end"] = end
-        rec.update(top)
+        rec.update({k: (v() if callable(v) else v) for k, v in top.items()})
         if final is None:
             st = self.norm["settlement"]
             last = rec["rounds"][-1]

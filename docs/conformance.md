@@ -65,6 +65,8 @@ After 4.2, the program was changed while the bundled rulesets were being re-read
 | JavaScript: reading the same games and comparing verification, the situation of a win, judgement, recorder, game runner and evaluation with the Python results | 1,005 Tenhou games; N-tile mahjong: 3,000 of 4 tiles, 3,000 of 1 tile (7,005 games in total) | All the same |
 | Three-player games made with a player that takes nuki dora and kans whenever it can (Toutenkou 40, Tenhou three-player 15, Kansai 10, ZOO 5, Marchao 5) | 75 games, 922 wins, 6,956 replacement draws | 0 differences in both Python and JavaScript |
 
+**Version 1.1.0 (2026-11-29)**: the first two rows of the table were run again with the program of 1.1.0, with the same games and the same counts. Python: 0 differences. JavaScript: all the same.
+
 Not run again: the "254 games of 4 tiles with kans" of 4.2 (the material could not be made again; checked up to the program of 2026-11-18). The 20 games played by people are checked on every run by the tests in the repository (tests/corpus.py).
 
 What the JavaScript version does not have (conversion to mjai, connection to players that are other programs, import, the command) is in programs/js-game.md §4.
@@ -97,7 +99,7 @@ Situations that do not appear in the comparisons with other implementations are 
 | A game on a constructed wall | Kokushi musou ronning the tile of a concealed kan (under a rule that allows it and one that does not) | tests/test_dealer.py D6, D7 |
 | Rounds on constructed walls, and score tables | The ways of paying and ending that a ruleset can choose: the payments of a three-player tsumo (compared with a published score table), units of 1000 points, equal division of riichi sticks among several winners, the tobi penalty, the treatments of nagashi mangan, the choice of agari-yame, the time limit, wareme, the yakuman payment for dealing in to an open riichi, additive scoring, chips, the white and reverse pocchi, complete sakizuke, replacement tiles set aside in the dead wall, nuki tiles kept in the hand | tests/test_rule_options.py O1–O59, js/test_game.js T14-11 |
 | Wins made by hand | Chankan, sankantsu, suukantsu, the 13-sided kokushi, suuankou tanki, daisuushii, chuuren poutou and other yaku that did not appear in real games (the expected values follow the common way of counting) | tests/test_judge.py |
-| Two games each of the 46 bundled rulesets between the bundled simple players (tools/selfplay_all.py) | All 92 games of the 46 rulesets run to the end and pass verification | programs/dealer.md §2 |
+| Four games each of the 46 bundled rulesets between the bundled players: two with simple, two with caller, which calls and makes kans (tools/selfplay_all.py) | All 184 games of the 46 rulesets run to the end and pass verification (2,734 chi, pon, kans and nuki; 2026-11-29) | programs/dealer.md §2 |
 
 ## 7. What has not been checked, and what cannot be done
 

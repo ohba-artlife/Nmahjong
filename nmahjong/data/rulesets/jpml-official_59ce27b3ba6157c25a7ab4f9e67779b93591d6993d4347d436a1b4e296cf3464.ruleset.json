@@ -1,63 +1,59 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "kansai-3p",
+ "name": "jpml-official",
  "tileset": {
-  "name": "mpsz-x28",
-  "id": "sha256:5b8c5f68ce9e13fab6839a7dcfdfc4db12879c114976e5325586e4dc7a728606"
+  "name": "mpsz",
+  "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
  },
- "players": 3,
+ "players": 4,
  "hand_size": 13,
  "length": "east_south",
  "winds": [
   "E",
   "S",
-  "W"
+  "W",
+  "N"
  ],
  "unknown": [
-  "settlement.uma",
   "settlement.start_points",
-  "settlement.return_points",
   "end.tobi",
-  "game_rules.scoring.noten_penalty"
+  "game_rules.flow.riichi.min_points",
+  "game_rules.flow.tenpai_declaration"
  ],
  "meta": {
   "source": [
-   "https://ameblo.jp/kansai3mj/entry-12100946684.html",
-   "https://ja.wikipedia.org/wiki/%E4%B8%89%E4%BA%BA%E9%BA%BB%E9%9B%80"
+   "https://www.ma-jan.or.jp/column_other/115081.html",
+   "https://www.ma-jan.or.jp/guide/yaku.html"
   ],
-  "note": "関西サンマ一般：五筒・五索は全部赤（ドラ）、嶺上牌は 8 枚でその隣がドラ表示牌、抜きドラ 4 枚（出典の多数派は店ごとの華牌を抜く形。華牌は店ごとに違うので、ここでは出典にある北抜きの形にしてある。北は、北や字牌が要る役満のほかは手の内に使えない）、完全先付け（喰いタン・後付け・片和了なし）、チーなし、フリテン立直不可、1000 点単位（100 点棒なし）、積み棒 1000 点、ツモ損なし（丸取り。子のツモは満貫 5000-3000、跳満 8000-4000、倍満 10000-6000、三倍満 16000-8000、役満 20000-12000、親のツモはロンの半分ずつ）、南場は親ノーテン連荘、大車輪（清一色七対子）は役満、小車輪（混一色七対子）6 翻、四連刻は役満、三連刻・三風 2 翻、七対子の 4 枚使いあり、流し役満、数え 14"
+  "note": "連盟公式：一発・裏・カンドラなし、浮き人数別順位点、連風牌の雀頭 2 符、喰い替えなし、途中流局なし、和了は上家優先、数え役満なし、役満の重複あり（四暗刻単騎・大四喜・国士十三面・九蓮九面は 1 つではダブル役満にならない）、包（大三元・大四喜・四槓子。ツモ全額、ロン折半）、国士の暗槓和了なし、大明槓の嶺上は責任払いなし、河底牌での立直不可、30 符 4 翻は切り上げない、−20P"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
   "dead_wall": 14,
   "dora_indicator": [
-   4
+   8
   ],
   "ura_indicator": [
-   5
+   9
   ],
   "kan_dora": [
+   6,
+   4,
    2,
-   0,
-   -2,
-   -4
+   0
   ],
   "kan_ura": [
+   7,
+   5,
    3,
-   1,
-   -1,
-   -3
+   1
   ],
   "rinshan": [
    12,
    13,
    10,
-   11,
-   8,
-   9,
-   6,
-   7
+   11
   ],
   "break": {
    "by": "dice"
@@ -75,13 +71,13 @@
   "mark_overrides": [],
   "dora": {
    "indicator": true,
-   "ura": true,
-   "kan": true,
-   "kan_ura": true,
+   "ura": false,
+   "kan": false,
+   "kan_ura": false,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -91,35 +87,15 @@
    }
   },
   "nuki": {
-   "enabled": true,
-   "tiles": [
-    "N"
-   ],
-   "value": 1,
-   "win_with_nuki_in_hand": false,
-   "as_yakuhai": "none",
-   "chan_nuki": false,
-   "pao": false,
-   "forbid_keep": false
+   "enabled": false
   },
   "yaku": {
    "base": "riichi-standard",
-   "overrides": {
-    "daisharin": "yakuman",
-    "shousharin": 6,
-    "suurenkou": "yakuman",
-    "sanrenkou": 2,
-    "sanpuu": 2,
-    "nagashi_mangan": "yakuman"
-   },
-   "chiitoi_four_of_kind": true,
-   "wheel": "any_suit"
+   "overrides": {},
+   "chiitoi_four_of_kind": false
   },
   "nagashi_mangan": {
-   "enabled": true,
-   "as": "yakuman",
-   "noten_penalty": false,
-   "renchan_if_dealer_tenpai": true
+   "enabled": false
   },
   "pao": {
    "yakuman": [
@@ -133,17 +109,17 @@
    "daiminkan_rinshan": false
   },
   "flow": {
-   "open_tanyao": false,
-   "atozuke": "kanzen_sakizuke",
+   "open_tanyao": true,
+   "atozuke": "allowed",
    "kuikae": "forbidden",
-   "chi": false,
-   "ippatsu": true,
+   "chi": true,
+   "ippatsu": false,
    "riichi": {
     "min_points": 1000,
     "below_min": "forbidden",
     "without_draw": true,
-    "on_houtei": true,
-    "furiten_riichi": false,
+    "on_houtei": false,
+    "furiten_riichi": true,
     "ankan_after": "if_shape_unchanged",
     "stick_at_end": "stays",
     "stick_if_ronned": false
@@ -156,13 +132,7 @@
     "dealer_tenpai": true,
     "all_noten": false,
     "draw": false,
-    "by_bakaze": {
-     "S": {
-      "dealer_tenpai": true,
-      "dealer_noten": true,
-      "all_noten": true
-     }
-    }
+    "by_bakaze": {}
    },
    "renchan_on_abort": true,
    "ryukyoku": {
@@ -186,15 +156,16 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
-   "honba_points": 1000,
+   "honba_points": 300,
    "kyotaku_points": 1000,
    "noten_penalty": 3000,
-   "mangan_round_up": true,
-   "round_to": 1000,
+   "mangan_round_up": false,
+   "round_to": 100,
    "fu": {
     "enabled": true,
     "double_wind_pair": 2,
@@ -206,9 +177,9 @@
    },
    "limits": {
     "sanbaiman_from": 11,
-    "kazoe_from": 14,
+    "kazoe_from": null,
     "yakuman_base": 4,
-    "max_multiple": 1,
+    "max_multiple": 6,
     "stack_with_normal": false
    },
    "shibari": {
@@ -216,30 +187,8 @@
     "han": 2,
     "exclude_dora": true
    },
-   "tsumo_loss": "marudori",
-   "payment": "standard",
-   "tsumo_table": {
-    "8000": [
-     5000,
-     3000
-    ],
-    "12000": [
-     8000,
-     4000
-    ],
-    "16000": [
-     10000,
-     6000
-    ],
-    "24000": [
-     16000,
-     8000
-    ],
-    "32000": [
-     20000,
-     12000
-    ]
-   }
+   "tsumo_loss": "none",
+   "payment": "standard"
   },
   "penalties": {
    "chombo": {
@@ -273,19 +222,37 @@
   "max_honba": null
  },
  "settlement": {
-  "start_points": 25000,
+  "start_points": 30000,
   "return_points": 30000,
   "unit": {
    "name": "pt",
    "points_per_unit": 1000,
    "decimals": 1
   },
-  "uma": [
-   0,
-   0,
-   0
-  ],
-  "oka": "to_first",
+  "uma": {
+   "by_floating": {
+    "1": [
+     12,
+     -1,
+     -3,
+     -8
+    ],
+    "2": [
+     8,
+     4,
+     -4,
+     -8
+    ],
+    "3": [
+     8,
+     3,
+     1,
+     -12
+    ]
+   },
+   "threshold": "return"
+  },
+  "oka": "none",
   "tie": "split",
   "dealer_takes_all": false,
   "chips": [],
@@ -299,5 +266,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:1fc5a76247beb9e9874d3c67b9d0919f83ce03e3deaf437677bda62f586d226a"
+ "id": "sha256:59ce27b3ba6157c25a7ab4f9e67779b93591d6993d4347d436a1b4e296cf3464"
 }

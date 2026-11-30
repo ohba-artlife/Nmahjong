@@ -1,10 +1,10 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "npm",
+ "name": "marchao-4p",
  "tileset": {
   "name": "mpsz",
-  "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
+  "id": "sha256:a42613018724ca161585b15bae544fb4f8cb477a64efb3f944b0acb3d913db04"
  },
  "players": 4,
  "hand_size": 13,
@@ -16,13 +16,19 @@
   "N"
  ],
  "unknown": [
-  "game_rules.scoring.limits.kazoe_from",
-  "game_rules.flow.kokushi_ankan_chankan",
-  "game_rules.flow.riichi.min_points"
+  "settlement.uma",
+  "game_rules.marks",
+  "settlement.chips",
+  "game_rules.flow.tenpai_declaration",
+  "game_rules.dora.kan_timing"
  ],
  "meta": {
-  "source": "https://npm2001.com/about/rule/",
-  "note": "協会：25000/30000、順位点 50-10（オカ込み）、途中流局なし、二家和・三家和なし（上家）、人和・流し満貫なし、包なし、純粋な役の複合による役満の重複あり、持ち点が無くなっても続行、ツモ番が無くても立直可、−40P"
+  "source": [
+   "https://mj-king.net/tempos/rule/8362",
+   "https://jan39.com/shop/12243/rule/",
+   "https://mj-king.net/tempos/rule/9295"
+  ],
+  "note": "マーチャオα 京都四条烏丸 四人：25000 持ち 30000 返し、55000 点以上で終了、箱割れで終了（0 点は続行）、喰い替えなし、オーラスの親が和了してトップなら終了・2 着 3 着は続行を選べる、親はあがり連荘（本文と広島店の記載。採用ルール欄の「親テンパイ連チャン」は店紹介の共通の欄）、流し満貫は和了役、ダブロン・トリプルロンあり、途中流局なし、フリテン立直は可（ツモ和了のみ）"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -72,8 +78,8 @@
    "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -91,10 +97,17 @@
    "chiitoi_four_of_kind": false
   },
   "nagashi_mangan": {
-   "enabled": false
+   "enabled": true,
+   "as": "win",
+   "noten_penalty": false,
+   "renchan_if_dealer_tenpai": true
   },
   "pao": {
-   "yakuman": [],
+   "yakuman": [
+    "daisangen",
+    "daisuushii",
+    "suukantsu"
+   ],
    "tsumo": "full",
    "ron": "split",
    "honba_kyotaku": "discarder",
@@ -121,7 +134,7 @@
    },
    "renchan": {
     "dealer_win": true,
-    "dealer_tenpai": true,
+    "dealer_tenpai": false,
     "all_noten": false,
     "draw": false,
     "by_bakaze": {}
@@ -134,8 +147,8 @@
     "four_riichi": false,
     "three_ron": false
    },
-   "double_ron": false,
-   "triple_ron": "head",
+   "double_ron": true,
+   "triple_ron": "allow",
    "kyotaku_to": "kamicha",
    "wareme": false,
    "kokushi_ankan_chankan": false,
@@ -148,7 +161,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -170,7 +184,7 @@
     "sanbaiman_from": 11,
     "kazoe_from": null,
     "yakuman_base": 4,
-    "max_multiple": 6,
+    "max_multiple": 1,
     "stack_with_normal": false
    },
    "shibari": {
@@ -184,7 +198,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 40,
+    "value": 20,
     "replay": true,
     "honba_increase": false
    },
@@ -196,16 +210,24 @@
  },
  "end": {
   "tobi": {
-   "enabled": false
+   "enabled": true,
+   "at": 0,
+   "exact_zero_is_tobi": false,
+   "on_noten_penalty": true,
+   "penalty_points": 0,
+   "penalty_to": "none"
   },
   "negative_points": "continue",
-  "cold_points": null,
+  "cold_points": 55000,
   "time_limit_sec": null,
   "extension": {
    "enabled": false
   },
   "agari_yame": {
-   "enabled": false
+   "enabled": true,
+   "when": "last_round",
+   "forced": true,
+   "others_may_continue": true
   },
   "tenpai_yame": {
    "enabled": false
@@ -240,5 +262,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:1d341d9d006b51b532ae28ed97a26269f33393a059e25ad5c1925d83104beeff"
+ "id": "sha256:ffd7c52a96824fc4585801705249110e4df4350b1f3531e4ba4895e8976345b6"
 }

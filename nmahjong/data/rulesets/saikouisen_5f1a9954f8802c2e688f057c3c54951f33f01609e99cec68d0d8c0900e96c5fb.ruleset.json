@@ -1,7 +1,7 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "rmu-b",
+ "name": "saikouisen",
  "tileset": {
   "name": "mpsz",
   "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
@@ -15,9 +15,13 @@
   "W",
   "N"
  ],
+ "unknown": [
+  "end.tobi",
+  "game_rules.flow.riichi.min_points"
+ ],
  "meta": {
-  "source": "https://rmu.jp/rule",
-  "note": "RMU B：A から一発・裏・カンドラを除く"
+  "source": "https://saikouisen.com/_rule.php",
+  "note": "最高位戦：30000 持ち・オカなし、順位点 10-30、途中流局なし、和了やめ・聴牌やめなし、包なし、数え役満なし、役満の複合なし、国士の暗槓和了なし、−40P"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -62,13 +66,13 @@
   "mark_overrides": [],
   "dora": {
    "indicator": true,
-   "ura": false,
-   "kan": false,
-   "kan_ura": false,
+   "ura": true,
+   "kan": true,
+   "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -100,7 +104,7 @@
    "atozuke": "allowed",
    "kuikae": "forbidden",
    "chi": true,
-   "ippatsu": false,
+   "ippatsu": true,
    "riichi": {
     "min_points": 1000,
     "below_min": "forbidden",
@@ -143,7 +147,8 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
@@ -163,9 +168,9 @@
    },
    "limits": {
     "sanbaiman_from": 11,
-    "kazoe_from": 13,
+    "kazoe_from": null,
     "yakuman_base": 4,
-    "max_multiple": 6,
+    "max_multiple": 1,
     "stack_with_normal": false
    },
    "shibari": {
@@ -179,7 +184,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 20,
+    "value": 40,
     "replay": true,
     "honba_increase": false
    },
@@ -216,10 +221,10 @@
    "decimals": 1
   },
   "uma": [
-   15,
-   5,
-   -5,
-   -15
+   30,
+   10,
+   -10,
+   -30
   ],
   "oka": "none",
   "tie": "split",
@@ -235,5 +240,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:11aab47adca09560fd6d36c15fb250852a993dc72ca5e1e9891104ae56731a04"
+ "id": "sha256:5f1a9954f8802c2e688f057c3c54951f33f01609e99cec68d0d8c0900e96c5fb"
 }

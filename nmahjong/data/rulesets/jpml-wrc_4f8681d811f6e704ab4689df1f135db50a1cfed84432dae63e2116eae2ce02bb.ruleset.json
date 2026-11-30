@@ -1,7 +1,7 @@
 {
  "format": "nmahjong-ruleset",
  "version": "1.0",
- "name": "saikouisen-classic",
+ "name": "jpml-wrc",
  "tileset": {
   "name": "mpsz",
   "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
@@ -16,16 +16,13 @@
   "N"
  ],
  "unknown": [
-  "game_rules.flow.ryukyoku",
-  "game_rules.pao",
-  "end.tobi"
+  "end.tobi",
+  "game_rules.flow.tenpai_declaration",
+  "game_rules.dora.kan_timing"
  ],
  "meta": {
-  "source": [
-   "https://saikouisen.com/_rule.php",
-   "https://ja.wikipedia.org/wiki/%E6%9C%80%E9%AB%98%E4%BD%8D%E6%88%A6Classic"
-  ],
-  "note": "最高位戦 Classic：順位点 12-4、一発・裏ドラ・槓ドラ・槓裏なし（ドラは最初の 1 種類）、連荘は親の和了だけ、ノーテン罰符なし、1 本場 300 点、切り上げ満貫なし（30 符 4 翻は 7700・11600）、喰い替え可、立直後の暗槓不可、−16P。出典に書かれていない所（途中流局なし、包なし、役満の複合なし）は最高位戦ルールと同じにしてある"
+  "source": "https://www.ma-jan.or.jp/column_other/115081.html",
+  "note": "連盟 WRC：一発・裏・カンドラあり、30000/30000、15-5、途中流局なし、国士は暗槓をロンできる、切り上げ満貫、−30P"
  },
  "wall_rules": {
   "deal": "N_each_then_1_to_dealer",
@@ -70,13 +67,13 @@
   "mark_overrides": [],
   "dora": {
    "indicator": true,
-   "ura": false,
-   "kan": false,
-   "kan_ura": false,
+   "ura": true,
+   "kan": true,
+   "kan_ura": true,
    "kan_timing": {
     "ankan": "immediate",
-    "minkan": "after_discard",
-    "kakan": "after_discard"
+    "minkan": "immediate",
+    "kakan": "immediate"
    },
    "values": {
     "indicator": 1,
@@ -97,7 +94,11 @@
    "enabled": false
   },
   "pao": {
-   "yakuman": [],
+   "yakuman": [
+    "daisangen",
+    "daisuushii",
+    "suukantsu"
+   ],
    "tsumo": "full",
    "ron": "split",
    "honba_kyotaku": "discarder",
@@ -106,16 +107,16 @@
   "flow": {
    "open_tanyao": true,
    "atozuke": "allowed",
-   "kuikae": "allowed",
+   "kuikae": "forbidden",
    "chi": true,
-   "ippatsu": false,
+   "ippatsu": true,
    "riichi": {
     "min_points": 1000,
     "below_min": "forbidden",
     "without_draw": true,
     "on_houtei": true,
     "furiten_riichi": true,
-    "ankan_after": "none",
+    "ankan_after": "if_shape_unchanged",
     "stick_at_end": "stays",
     "stick_if_ronned": false
    },
@@ -124,7 +125,7 @@
    },
    "renchan": {
     "dealer_win": true,
-    "dealer_tenpai": false,
+    "dealer_tenpai": true,
     "all_noten": false,
     "draw": false,
     "by_bakaze": {}
@@ -141,7 +142,7 @@
    "triple_ron": "head",
    "kyotaku_to": "kamicha",
    "wareme": false,
-   "kokushi_ankan_chankan": false,
+   "kokushi_ankan_chankan": true,
    "ryuuiisou_requires_hatsu": false,
    "chuuren_any_suit": true,
    "max_kans": 4,
@@ -151,14 +152,15 @@
     "minkan",
     "kakan"
    ],
-   "max_kans_per_player": null
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
   },
   "scoring": {
    "table": "standard",
    "honba_points": 300,
    "kyotaku_points": 1000,
-   "noten_penalty": 0,
-   "mangan_round_up": false,
+   "noten_penalty": 3000,
+   "mangan_round_up": true,
    "round_to": 100,
    "fu": {
     "enabled": true,
@@ -187,7 +189,7 @@
   "penalties": {
    "chombo": {
     "kind": "rank_points",
-    "value": 16,
+    "value": 30,
     "replay": true,
     "honba_increase": false
    },
@@ -224,10 +226,10 @@
    "decimals": 1
   },
   "uma": [
-   12,
-   4,
-   -4,
-   -12
+   15,
+   5,
+   -5,
+   -15
   ],
   "oka": "none",
   "tie": "split",
@@ -243,5 +245,5 @@
    "remainder_to_top": false
   }
  },
- "id": "sha256:47e2d6d1d914d7510087cc9deee3de7a86e3035f3463b8c42dfb3da799421bb6"
+ "id": "sha256:4f8681d811f6e704ab4689df1f135db50a1cfed84432dae63e2116eae2ce02bb"
 }

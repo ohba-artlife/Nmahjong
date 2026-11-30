@@ -328,6 +328,7 @@
         if (dora === null) dora = exp;
       }
       if (dora !== null) evs.push({ t: "dora", tile: dora });
+      if (wall) for (const o of (wr.dora_indicator || []).slice(1)) evs.push({ t: "dora", tile: wall.order[this._liveEnd + o] });   // はじめから何枚かめくるルール
       this._wall = wall || null;
       this._rinI = 0;
       this._riichiAt = null;
@@ -354,7 +355,7 @@
       if (!this.rec.rounds.length) throw new ValidationError("局が 1 つも無い");
       const rec = this.rec;
       rec.end = end || "finished";
-      Object.assign(rec, top || {});
+      for (const [k, v] of Object.entries(top || {})) rec[k] = typeof v === "function" ? v() : v;   // 関数は、閉じるときに呼ぶ（ended_at など）
       if (!final) {
         const st = this.norm.settlement;
         const last = rec.rounds[rec.rounds.length - 1];

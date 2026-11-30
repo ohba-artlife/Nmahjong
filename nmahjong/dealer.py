@@ -50,7 +50,9 @@ class Dealer:
         strict=False：打ち手の壊れた応答・打てない手を既定の行動（ツモ切り／見送り）に置き換えて続ける。
         allow_unsupported=False：まだ従えない設定（unsupported(rs)）があるルールでは始めない。True：その設定を書いてある代わりの扱いで進める。
         choose(kind, seat, scores) -> bool：ルールが「選べる」としている所での選択。kind＝"agari_yame"・"tenpai_yame"（最終局で親がトップ。止めるなら True。
-        既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）。
+        既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）、
+        "tenpai"（flow.tenpai_declaration＝choice のルールの荒牌流局で、聴牌している立直者以外の席に、親から順に聞く。
+        聴牌を宣言するなら True、不聴と言うなら False。既定は宣言する）。
         clock() -> 秒：時間制限（end.time_limit_sec）に使う時計。既定は time.monotonic。"""
         self._choose = choose
         self._clock = clock or time.monotonic
@@ -73,7 +75,9 @@ class Dealer:
 
     # ==== 対局 ==============================================================================
     def play(self, walls, dice: Optional[Callable] = None, max_rounds: int = 1000, **top) -> dict:
-        """1 対局を最後まで進めて、対局（record）を返す。walls：k 局目の山を返す関数 (k, state) -> wall、または山の列。"""
+        """1 対局を最後まで進めて、対局（record）を返す。walls：k 局目の山を返す関数 (k, state) -> wall、または山の列。
+        top：対局の上の段に足す項目（started_at、event など）。値に関数を渡すと、対局を閉じるときに呼んで結果を入れる
+        （例：ended_at=lambda: 今の時刻の文字列）。id は、これらを入れたあとの内容から作る。"""
         st_rule = self.norm["settlement"]
         state = {"bakaze": "E", "kyoku": 1, "honba": 0, "kyotaku": 0, "oya": 0, "scores": [st_rule["start_points"]] * self.M}
         k = 0
@@ -605,6 +609,12 @@ class Dealer:
         st = self._state()
         nm = self.g.get("nagashi_mangan") or {}
         ten = [self.tenpai(st, s) for s in range(M)]
+        if self.fl.get("tenpai_declaration") == "choice" and self._choose is not None:
+            # 聴牌・不聴は本人が選ぶルール：聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する
+            for k in range(M):
+                s = (state["oya"] + k) % M
+                if ten[s] and not st.riichi[s]:
+                    ten[s] = bool(self._choose("tenpai", s, list(state["scores"])))
         deltas = self._base_deltas()
         reason = "exhaustive"
         nagashi = []

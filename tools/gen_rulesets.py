@@ -265,7 +265,7 @@ JANTAMA4 = dict(
                                           "rank_points": {"by_player_rank": {"初心1": [10, 5, 0, 0]}}}]})
 JANTAMA_NOTE = ("（公式規定文なし、note 記事と Wikipedia 準拠）：25000 返し（オカなし）、順位ウマ 5-15、同点は起家に近い方、1000 点未満は立直不可、0 点は続行、"
                 "流し満貫＝流局の扱いで満貫・罰符なし、役満は複合し最高六倍（四暗刻単騎・国士十三面・純正九蓮・大四喜は二倍）、包（大三元・大四喜）、"
-                "国士は暗槓をロンできる、切り上げ満貫なし、カンドラ槓種別、ダブロン・トリプルロンあり（三家和は流局にしない。積み棒・供託は上家取り）、"
+                "国士は暗槓をロンできる、切り上げ満貫なし、カンドラ槓種別（暗槓はすぐ、大明槓・加槓は打牌の後＝2026-11-29・30 に実際の対局で確認）、ダブロン・トリプルロンあり（三家和は流局にしない。積み棒・供託は上家取り）、"
                 "途中流局は九種九牌・四風連打・四槓散了・四家立直の 4 種、流局で終わったときの供託はトップ取り。実牌譜での照合は未")
 add(base("jantama-4p", **copy.deepcopy(JANTAMA4)),
     S_JANTAMA, "雀魂 四麻半荘" + JANTAMA_NOTE + "、西入 1 回",
@@ -457,9 +457,40 @@ add(base("nm-2p-4-room", "m", players=2, hand=4, length="east_south",
     S_NM_ROOM, "4 枚麻雀の別版（2 人で部屋を作って打つ形）：2 人、萬子 36 枚・赤 3/5/7、王牌 2・嶺上は生牌山、暗槓 1 回のみ（立直前）、立直棒なし、役 13 種＋役満 3 種、4 人分の合計を相手が全額、本場 1000、0 点以下トビ、同点引き分け")
 
 
+# ---- 実際の卓で打つルールに共通の 2 つの設定（オンラインの天鳳・雀魂と、N 枚麻雀の既定ルールには入れない） --------------
+# (1) カンドラをめくる時機：暗槓・大明槓・加槓とも、槓が成立したらすぐ（嶺上牌を取る前。槍槓で槓が成立しなければめくらない）。
+#     公式の文に時機があるもの：M リーグ（第 4 章 第 5 条 5）、最高位戦（競技規定 第 43 条）、RMU（「カンが成立した時点でカンドラは増える」）。
+#     公式の文に時機が無いものは、同じ値にして unknown に入れる（時機を書いている団体がどれも「すぐ」のため）。
+# (2) 荒牌流局のときの聴牌：立直者以外は、聴牌・不聴を本人が選ぶ（flow.tenpai_declaration＝choice）。
+#     公式の文に規定があるもの：最高位戦（競技規定 第 52 条 5 項、第 39 条 10 項）、M リーグ（第 3 章 第 11 条 3 項・第 12 条 2 項：
+#     聴牌は手牌の開示で宣言し、連荘は親の聴牌宣言による）。そのほかは同じ値にして unknown に入れる。
+KAN_NOW = {"ankan": "immediate", "minkan": "immediate", "kakan": "immediate"}
+KAN_NOW_SOURCED = ("mleague", "saikouisen", "rmu-a", "rmu-m")
+TENPAI_CHOICE_SOURCED = ("mleague", "saikouisen", "saikouisen-classic")
+
+
+def table_rules():
+    for rs in RULESETS:
+        name = rs["name"]
+        if name.startswith(("tenhou", "jantama", "nm-")):
+            continue
+        g = rs.setdefault("game_rules", {})
+        unknown = list(rs.get("unknown") or [])
+        g.setdefault("flow", {})["tenpai_declaration"] = "choice"
+        if name not in TENPAI_CHOICE_SOURCED:
+            unknown.append("game_rules.flow.tenpai_declaration")
+        # カンドラの無いルールでは使われない値だが、同じ団体の中で値がずれないよう、卓のルールには同じ値を入れる
+        g.setdefault("dora", {})["kan_timing"] = dict(KAN_NOW)
+        if R.normalize(R.finalize(copy.deepcopy(rs)))["game_rules"]["dora"]["kan"] and name not in KAN_NOW_SOURCED:
+            unknown.append("game_rules.dora.kan_timing")
+        if unknown:
+            rs["unknown"] = unknown
+
+
 def main():
     out = os.path.join(os.path.dirname(__file__), "..", "nmahjong", "data", "rulesets")
     ok = 0
+    table_rules()
     for rs in RULESETS:
         fin = R.finalize(rs)
         tkey = next(k for k, v in T.items() if v["id"] == fin["tileset"]["id"])
