@@ -97,6 +97,9 @@ class ReplayPlayer:
 
     def respond(self, msg: dict) -> dict:
         ctx = msg["context"]                      # {"round", "at", "phase"}：卓が付ける。記録のどの時点の判断か
+        if ctx["phase"] == "D":                   # 聴牌・不聴の宣言：記録の流局の結果（draw.tenpai）のとおりに答える
+            dr = (self.record["rounds"][ctx["round"]].get("result") or {}).get("draw") or {}
+            return {"type": "tenpai" if (dr.get("tenpai") or [])[self.seat:self.seat + 1] == [True] else "noten", "actor": self.seat}
         act = O.actual_action(self.record, ctx["round"], ctx["at"], self.seat, ctx["phase"])
         if act is None:
             raise ValidationError(f"記録にこの判断点が無い（round {ctx['round']} at {ctx['at']} seat {self.seat} {ctx['phase']}）")
@@ -160,9 +163,10 @@ class Gateway:
 
     # ---- 判断を求める ----------------------------------------------------------------------
     def ask(self, seat: int, phase: str, at: Optional[int] = None, time: Optional[dict] = None, legal: Optional[List[dict]] = None) -> dict:
-        """seat に状況を送り、行動を受け取って返す（annotation 2.3.1 の形）。phase：A＝ツモ後の宣言、B＝打牌、C＝他家の打牌への反応。
+        """seat に状況を送り、行動を受け取って返す（annotation 2.3.1 の形）。phase：A＝ツモ後の宣言、B＝打牌、C＝他家の打牌への反応、
+        D＝荒牌流局での聴牌・不聴の宣言（legal は [tenpai, noten]。応答 none は tenpai として扱う＝宣言を知らない打ち手は必ず聴牌を宣言する）。
         legal：打てる手を呼ぶ側で決めて渡す（進行役が、役の無い和了を除く・槍槓のロンを足すとき）。省くと legal_actions の結果。"""
-        obs, legal0, at = self.legal(seat, phase, at)
+        obs, legal0, at = self.legal(seat, "C" if phase == "D" else phase, at)
         legal = legal0 if legal is None else legal
         if not legal:
             raise ValidationError(f"seat {seat} に求める判断が無い（phase {phase}）")
@@ -184,6 +188,8 @@ class Gateway:
                 ld = obs.get("last_discard")
                 resp["target"] = seat if phase == "A" or not ld else ld["who"]
             action = MJ.from_mjai_action(resp, self.rc.ts, obs)
+            if phase == "D" and action.get("type") == "pass":
+                action = {"type": "tenpai"}
             if action.get("type") in ("tsumo", "ron"):                   # 和了の種類は、いま打てるほうに合わせる（槍槓・抜きへのロンは直前の打牌者が自分のことがある）
                 can = {a["type"] for a in legal} & {"tsumo", "ron"}
                 if len(can) == 1:
@@ -252,6 +258,8 @@ class Gateway:
 
 def default_action(obs: dict, legal: List[dict], phase: str) -> dict:
     """応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。"""
+    if phase == "D":
+        return {"type": "tenpai"}
     if phase == "B":
         d = obs.get("drawn")
         return next((a for a in legal if a["type"] == "discard" and a["tile"] == d), legal[0])

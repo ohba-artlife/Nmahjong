@@ -45,7 +45,7 @@ nmahjong observe   RECORD --round N --at K --seat S [--full] [--names] a positio
 nmahjong legal     RECORD --round N --at K --seat S [--phase A|B|C] [--mjai]
                                                                        legal actions (--mjai gives the request_action form) and the action actually taken
 nmahjong judge     RECORD [--round N]                                  judge yaku, fu and han of the wins and compare with the record (programs/judge.md)
-nmahjong play      RULESET [--seed S] [--bot simple|tsumogiri|caller] [--player SEAT=COMMAND] [--annotate] [--out DIR]
+nmahjong play      RULESET [--seed S] [--bot simple|tsumogiri|caller|collector] [--player SEAT=COMMAND] [--annotate] [--out DIR]
                                                                        let the game runner run one game (programs/dealer.md). --annotate evaluates every discard
 nmahjong arena     RULESET --entrant NAME=simple --entrant NAME=COMMAND [--games N] [--seed S] [--out DIR]
                                                                        arena: let players play many games and print a table of results (programs/layer5.md)

@@ -176,6 +176,28 @@
   "end": "終了：飛び"
  },
  {
+  "rs": "nm-2p-4-mps",
+  "bot": "collector",
+  "seed": "js-nm-2p-4-mps-collector",
+  "id": "sha256:db646b8fb42856114c24541fb5f8fe7f0447f6ef66e56fc86d47574690c5c185",
+  "rounds": 6,
+  "final": {
+   "scores": [
+    23400,
+    26600
+   ],
+   "rank": [
+    2,
+    1
+   ],
+   "settled": [
+    -6.6,
+    6.6
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "nm-2p-7-mps",
   "bot": "simple",
   "seed": "js-nm-2p-7-mps-simple",
@@ -262,6 +284,28 @@
    ]
   },
   "end": "終了：規定の局数"
+ },
+ {
+  "rs": "nm-2p-7-mps",
+  "bot": "collector",
+  "seed": "js-nm-2p-7-mps-collector",
+  "id": "sha256:9ae511dcfe8795416e741ec8992088120e2aad8bd04e99eb0692e1aeb7df168c",
+  "rounds": 2,
+  "final": {
+   "scores": [
+    -3000,
+    53000
+   ],
+   "rank": [
+    2,
+    1
+   ],
+   "settled": [
+    -33.0,
+    33.0
+   ]
+  },
+  "end": "終了：飛び"
  },
  {
   "rs": "nm-2p-10-mpsz",
@@ -1037,6 +1081,62 @@
   "end": "終了：規定の局数"
  },
  {
+  "rs": "mleague",
+  "bot": "collector",
+  "seed": "js-mleague-collector",
+  "id": "sha256:a3551a00bd576a5f7e9735ece18008e99db836ea580bc60c8de2794eb584fd08",
+  "rounds": 15,
+  "final": {
+   "scores": [
+    14900,
+    45100,
+    17000,
+    23000
+   ],
+   "rank": [
+    4,
+    1,
+    3,
+    2
+   ],
+   "settled": [
+    -45.1,
+    65.1,
+    -23.0,
+    3.0
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
+  "rs": "mleague",
+  "bot": "noten",
+  "seed": "js-mleague-noten",
+  "id": "sha256:bf62ee2e6a3e9ee4e4ee24eec657a25f5e48a1e74566e1365823ee1b0daba2d7",
+  "rounds": 9,
+  "final": {
+   "scores": [
+    6900,
+    36400,
+    29800,
+    26900
+   ],
+   "rank": [
+    4,
+    1,
+    2,
+    3
+   ],
+   "settled": [
+    -53.1,
+    56.4,
+    9.8,
+    -13.1
+   ]
+  },
+  "end": "終了：規定の局数"
+ },
+ {
   "rs": "wareme-de-pon",
   "bot": "simple",
   "seed": "js-wareme-de-pon-simple",
@@ -1116,6 +1216,34 @@
     14.4,
     72.3,
     -71.2
+   ]
+  },
+  "end": "終了：飛び"
+ },
+ {
+  "rs": "wareme-de-pon",
+  "bot": "noten",
+  "seed": "js-wareme-de-pon-noten",
+  "id": "sha256:035af244ba9cfc7e16e83b4d6644535bebccdf5696e5cedcd48325ed253c49ee",
+  "rounds": 2,
+  "final": {
+   "scores": [
+    23500,
+    25500,
+    -19800,
+    70800
+   ],
+   "rank": [
+    3,
+    2,
+    4,
+    1
+   ],
+   "settled": [
+    -6.5,
+    -4.5,
+    -49.8,
+    60.8
    ]
   },
   "end": "終了：飛び"

@@ -5,8 +5,10 @@ gateway.FunctionPlayer に渡して使う。別プログラムとして動かす
     simple      和了れるなら和了、立直できるなら立直、打牌は孤立した牌から。鳴かない
     caller      鳴き・カンもする：和了れるなら和了。立直・抜き・カン・ポン・チー・九種九牌は決まった割合で行う。打牌は simple と同じ。
                 強さは無い。相手が鳴いたとき・カンしたときの動きを確かめるための打ち手
+    collector   同じ牌を集めて暗槓する：打牌で同じ牌を残し（手に少ない牌種から切る）、立直せず、和了は 3 割だけ、暗槓は必ずする。
+                手牌の少ない N 枚麻雀で、相手の暗槓を確かめるための打ち手（4 枚麻雀で 131 局に 10 回ほど）
 
-鳴く割合や種を変えるときは make_caller(seed, rates) で作る（同じ種・同じ聞かれ方なら同じ判断）。
+鳴く割合や種を変えるときは make_caller(seed, rates, collect)・make_collector(seed, rates) で作る（同じ種・同じ聞かれ方なら同じ判断）。
 """
 import hashlib
 import json
@@ -55,39 +57,66 @@ def simple(msg: dict) -> dict:
 
 
 # caller が宣言・鳴きをする割合（残りは見送って simple と同じに打つ）
-CALLER_RATES: Dict[str, float] = {"reach": 0.9, "nukidora": 0.9, "ankan": 0.6, "kakan": 0.6, "daiminkan": 0.4, "pon": 0.3, "chi": 0.2, "ryukyoku": 1.0}
+# hora：和了れるときに和了る割合（既定は 1＝必ず和了る。下げると局が長くなり、鳴き・カンの場面が増える）
+# noten：荒牌流局で、聴牌しているのに不聴を宣言する割合（聴牌・不聴を選ぶルールで聞かれたとき。既定は 0＝必ず聴牌を宣言する）
+CALLER_RATES: Dict[str, float] = {"reach": 0.9, "nukidora": 0.9, "ankan": 0.6, "kakan": 0.6, "daiminkan": 0.4, "pon": 0.3, "chi": 0.2, "ryukyoku": 1.0,
+                                  "noten": 0.0, "hora": 1.0}
 
 
-def make_caller(seed: str = "caller", rates: Optional[Dict[str, float]] = None) -> Callable[[dict], dict]:
+def make_caller(seed: str = "caller", rates: Optional[Dict[str, float]] = None, collect: bool = False) -> Callable[[dict], dict]:
     """鳴き・カンもする打ち手を作る。判断は種と「何回目に聞かれたか」で決まる（乱数は使わない。同じ種で同じ順に聞かれれば同じ判断）。
-    rates：行動の種類 → 行う割合（0〜1）。省いた種類は CALLER_RATES。打ち手は席ごとに作る（数える回数を席で分けるため）。"""
+    rates：行動の種類 → 行う割合（0〜1）。省いた種類は CALLER_RATES。打ち手は席ごとに作る（数える回数を席で分けるため）。
+    collect=True：打牌で、同じ牌を残す（手に少ない牌種から切る）。同じ牌が 4 枚そろいやすくなり、暗槓が起きる
+    （手牌の少ない N 枚麻雀で、相手の暗槓を確かめるための打ち方）。"""
     rate = dict(CALLER_RATES, **(rates or {}))
     n = [0]
+
+    def draw(t: str) -> bool:
+        n[0] += 1
+        return int.from_bytes(hashlib.sha256(f"{seed}|{n[0]}".encode()).digest()[:8], "big") / 2 ** 64 < rate[t]
 
     def fn(msg: dict) -> dict:
         acts = msg["request"]["possible_actions"]
         hora = next((a for a in acts if a["type"] == "hora"), None)
         if hora is not None:
-            return hora
+            if rate["hora"] >= 1 or draw("hora"):             # 割合 hora が 1 なら数えずに和了る
+                return hora
+            acts = [a for a in acts if a["type"] != "hora"]   # 和了を見送った：simple に和了の候補を見せない
+            msg = dict(msg, request=dict(msg["request"], possible_actions=acts))
+        if any(a["type"] == "tenpai" for a in acts):          # 荒牌流局での宣言：割合 noten が 0 なら数えずに聴牌を宣言する
+            return {"type": "noten"} if rate["noten"] > 0 and draw("noten") else {"type": "tenpai"}
         declined = []
         for t in ("reach", "nukidora", "ankan", "kakan", "daiminkan", "pon", "chi", "ryukyoku"):
             a = next((a for a in acts if a["type"] == t), None)
             if a is None:
                 continue
-            n[0] += 1
-            x = int.from_bytes(hashlib.sha256(f"{seed}|{n[0]}".encode()).digest()[:8], "big") / 2 ** 64
-            if x < rate[t]:
+            if draw(t):
                 return a
             declined.append(t)
         if "reach" in declined:                               # 立直を見送った：simple に立直の候補を見せない
-            msg = dict(msg, request=dict(msg["request"], possible_actions=[a for a in acts if a["type"] != "reach"]))
+            acts = [a for a in acts if a["type"] != "reach"]
+            msg = dict(msg, request=dict(msg["request"], possible_actions=acts))
+        ds = [a for a in acts if a["type"] == "dahai"]
+        if collect and ds:                                    # 手に少ない牌種から切る。同じ枚数なら simple と同じ（孤立した牌から）
+            kinds = [_plain(a["pai"]) for a in ds]
+            return min(reversed(ds), key=lambda a: (kinds.count(_plain(a["pai"])), _isolation(_plain(a["pai"]), kinds)))
         return simple(msg)
     return fn
 
 
-caller = make_caller()
+# collector の割合：立直しない・和了は 3 割・暗槓は必ず。局を長くして、同じ牌が 4 枚そろう場面（暗槓）を起こす
+COLLECTOR_RATES: Dict[str, float] = {"reach": 0.0, "hora": 0.3, "ankan": 1.0}
 
-BOTS: Dict[str, Callable[[dict], dict]] = {"tsumogiri": tsumogiri, "simple": simple, "caller": caller}
+
+def make_collector(seed: str = "collector", rates: Optional[Dict[str, float]] = None) -> Callable[[dict], dict]:
+    """同じ牌を集めて暗槓する打ち手を作る（make_caller の collect=True に、COLLECTOR_RATES を合わせたもの）。"""
+    return make_caller(seed, dict(COLLECTOR_RATES, **(rates or {})), collect=True)
+
+
+caller = make_caller()
+collector = make_collector()
+
+BOTS: Dict[str, Callable[[dict], dict]] = {"tsumogiri": tsumogiri, "simple": simple, "caller": caller, "collector": collector}
 
 
 def main(argv=None) -> int:

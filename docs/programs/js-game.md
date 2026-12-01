@@ -34,7 +34,7 @@ const ann = live.finish(rec);                                       // the annot
 ```
 
 - A player is a function `({seat, phase, round, at, obs, legal}) => action`. It may return at once or later (with a Promise). A person's operation is awaited with a Promise
-- `phase`: A = declarations after a draw, B = the discard, C = reactions to another player's discard. `legal` = the list of actions that can be taken now (return one of them). A seat that can only pass is not asked
+- `phase`: A = declarations after a draw, B = the discard, C = reactions to another player's discard, D = the declaration of tenpai or noten at an exhaustive draw (rules with flow.tenpai_declaration=choice; `legal` is `[{type: "tenpai"}, {type: "noten"}]`; a seat in riichi is not asked; the answer `pass` is taken as tenpai). `legal` = the list of actions that can be taken now (return one of them). A seat that can only pass is not asked
 - `obs` = the position visible from that seat (other players' hands are not in it)
 - The form of an action: `{type: "discard", tile}` / `{type: "riichi", tile}` / `{type: "tsumo"}` / `{type: "ron"}` / `{type: "pon"|"chi", tiles}` / `{type: "kan", kind, tiles}` / `{type: "nuki", tile}` / `{type: "pass"}`
 - `strict: false`: a broken response or an action that cannot be taken is replaced with the default action (discard the drawn tile / pass) and play goes on (kept in `d.faults`)

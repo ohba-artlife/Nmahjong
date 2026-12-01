@@ -109,6 +109,8 @@ async function t(name, fn) { const c = await fn(); n++; console.log("ok", name +
       const players = {};
       for (let s = 0; s < rs.players; s++) {
         if (c.bot === "caller") players[s] = G.dealer.bots.caller(ts, `js-${c.rs}/seat${s}`);
+        else if (c.bot === "collector") players[s] = G.dealer.bots.collector(ts, `js-${c.rs}/seat${s}`);
+        else if (c.bot === "noten") players[s] = G.dealer.bots.caller(ts, `js-${c.rs}/seat${s}`, { noten: 0.5 });
         else players[s] = (c.bot === "simple" || (c.bot === "mix" && s % 2 === 0)) ? G.dealer.bots.simple(ts) : G.dealer.bots.tsumogiri;
       }
       const d = new G.dealer.Dealer(rs, ts, { players });

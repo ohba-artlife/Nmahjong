@@ -160,6 +160,7 @@ def cmd_observe(a):
 # ---- 日本語の出力の言い方（局・席・和了・流局） ---------------------------------------------
 _KAZE = {"E": "東", "S": "南", "W": "西", "N": "北"}
 _DRAW = R.VOCAB["draw_reason_names"]
+_VERDICT = {"o": "○", "d": "△", "x": "×"}             # 評価の印（annotation の verdict）
 
 
 def _kyoku(st: dict) -> str:
@@ -207,24 +208,24 @@ def cmd_judge(a):
             bad += diff is not None
             st = rnd["state"]
             hand = "".join(lab(t) for t in sorted(ctx["hand"]))
-            melds = " ".join(m["kind"] + "(" + "".join(lab(t) for t in m["tiles"]) + ")" for m in ctx["melds"])
+            melds = " ".join(R.VOCAB["meld_kind_names"].get(m["kind"], m["kind"]) + "(" + "".join(lab(t) for t in m["tiles"]) + ")" for m in ctx["melds"])
             print(f"{rnd['index'] + 1}局目 {_kyoku(st)} {st['honba']}本場 {_seat(w['who'], st['oya'])}{'ツモ' if ctx['tsumo'] else 'ロン'} {lab(ctx['tile'])}  {hand} {melds}")
             if res.get("ok"):
                 ys = " ".join(f"{R.VOCAB['yaku'].get(y['name']) or R.VOCAB['yakuman'].get(y['name'], y['name'])}{'（役満）' if 'yakuman' in y else y['han']}" for y in res["yaku"])
-                print(f"   判定 {ys} ／ " + (f"役満 ×{res['yakuman']}" if res.get("yakuman") else f"{res['fu']} 符 {res['han']} 翻") + f" ／ 待ち {res['wait']}")
+                print(f"   判定 {ys} ／ " + (f"役満 ×{res['yakuman']}" if res.get("yakuman") else f"{res['fu']} 符 {res['han']} 翻") + f" ／ 待ち {R.VOCAB['wait_names'].get(res['wait'], res['wait'])}")
             print("   記録と同じ" if diff is None else f"   記録と違う：{diff}")
     print(f"和了 {n} / 記録と同じ {n - bad} / 違う {bad}", file=sys.stderr)
     return 1 if bad else 0
 
 
 def cmd_play(a):
-    """進行役に 1 対局を進めさせる。打ち手は同梱の bot（tsumogiri／simple／caller）か、別プログラム（--player 席=コマンド）。"""
+    """進行役に 1 対局を進めさせる。打ち手は同梱の bot（tsumogiri／simple／caller／collector）か、別プログラム（--player 席=コマンド）。"""
     import shlex
     from . import bots as B, dealer as D, gateway as GW
     rs = R.find(name=a.ruleset, search_dirs=a.search) if not os.path.isfile(a.ruleset) else files.load(a.ruleset)
     ts = TS.find(id=rs["tileset"]["id"], search_dirs=a.search)
     M = R.normalize(rs)["players"]
-    bot_of = (lambda s: B.make_caller(f"{a.seed}/seat{s}")) if a.bot == "caller" else (lambda s: B.BOTS[a.bot])   # caller は席ごとに作る
+    bot_of = (lambda s: (B.make_collector if a.bot == "collector" else B.make_caller)(f"{a.seed}/seat{s}")) if a.bot in ("caller", "collector") else (lambda s: B.BOTS[a.bot])   # caller・collector は席ごとに作る
     players = {s: GW.FunctionPlayer(bot_of(s), wants_events=False) for s in range(M)}
     for spec in a.player or []:
         seat, _, cmd = spec.partition("=")
@@ -236,7 +237,7 @@ def cmd_play(a):
     live = None
     if a.annotate:
         from . import evaluate as EV
-        show = (lambda p: print(f"  評価 {p['round'] + 1}局目 席{p['actor']} {TS.tile_label(ts, p['actual']['tile'])} 切り → {p['verdict']}（損 {p['loss']}）")) if a.verbose else None
+        show = (lambda p: print(f"  評価 {p['round'] + 1}局目 席{p['actor']} {TS.tile_label(ts, p['actual']['tile'])} 切り → {_VERDICT.get(p['verdict'], p['verdict'])}（損 {p['loss']}）")) if a.verbose else None
         live = EV.LiveAnnotator(rs, ts, on_point=show).attach(d.rc)
     try:
         rec = d.play(lambda k, st: W.build(ts, f"{a.seed}-{k}"))
@@ -271,8 +272,8 @@ def _entrant(spec: str):
     name, _, what = spec.partition("=")
     if not what:
         name, what = spec, spec
-    if what == "caller":
-        return name, (lambda: GW.FunctionPlayer(B.make_caller(name), wants_events=False))
+    if what in ("caller", "collector"):
+        return name, (lambda: GW.FunctionPlayer((B.make_collector if what == "collector" else B.make_caller)(name), wants_events=False))
     if what in B.BOTS:
         return name, (lambda: GW.FunctionPlayer(B.BOTS[what], wants_events=False))
     return name, (lambda: GW.ProcessPlayer(shlex.split(what)))
@@ -625,8 +626,8 @@ def main(argv=None):
     jg.add_argument("--merge-dora", action="store_true", help="カンドラ・抜きドラを「ドラ」にまとめて比べる（天鳳の書き方）")
     jg.set_defaults(fn=cmd_judge)
 
-    pl = sp.add_parser("play", help="進行役に 1 対局を進めさせる：play RULESET [--seed S] [--bot simple|tsumogiri|caller] [--player 席=コマンド] [--out DIR]")
-    pl.add_argument("ruleset"); pl.add_argument("--seed", default="play"); pl.add_argument("--bot", default="simple", choices=["simple", "tsumogiri", "caller"])
+    pl = sp.add_parser("play", help="進行役に 1 対局を進めさせる：play RULESET [--seed S] [--bot simple|tsumogiri|caller|collector] [--player 席=コマンド] [--out DIR]")
+    pl.add_argument("ruleset"); pl.add_argument("--seed", default="play"); pl.add_argument("--bot", default="simple", choices=["simple", "tsumogiri", "caller", "collector"])
     pl.add_argument("--player", action="append", help="その席を別プログラムにする。例 --player '1=python3 -m nmahjong.bots simple'")
     pl.add_argument("--out"); pl.add_argument("--loose", action="store_true", help="打ち手の壊れた応答を既定の行動に置き換えて続ける")
     pl.add_argument("--allow-unsupported", action="store_true", help="まだ従えない設定があるルールでも、代わりの扱いで進める")

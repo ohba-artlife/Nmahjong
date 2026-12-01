@@ -111,6 +111,8 @@ Recommended names (in the bundled vocab.json; use them when you want meanings to
 | nuki | tile | A nuki |
 | pass | — | Passing (C), or doing nothing in A (going on to B) |
 | draw_declare | reason | A declaration such as nine terminals and honours |
+| tenpai | — | At an exhaustive draw, declares tenpai (phase D; rules with flow.tenpai_declaration=choice) |
+| noten | — | At an exhaustive draw, declares noten although the hand is tenpai (phase D) |
 
 Tiles are always numbers. Tile names are not held.
 

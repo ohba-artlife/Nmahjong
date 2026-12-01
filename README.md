@@ -79,7 +79,7 @@ Ruleset generator page: open `tools/rulegen.html` in a browser (no server needed
 id64 is the 64 hexadecimal digits of SHA-256, as they are. Tileset names: `{suits}[-x{count}][-e{count}]` (for example `mpsz`, `mpsz-x28`). A reference is `{name, id}`, and the id is authoritative.
 Tiles are written (for display, input and AI connection) in the mjai notation (`1m`–`9s`, `5mr`, `E S W N P F C`). `1z`–`7z` and `0m` can also be read.
 
-## Status (version 1.1.0, 2026-11-30)
+## Status (version 1.1.1, 2026-12-02)
 
 - Specification: all five layers are 1.0
 - Reference implementation (Python): reading, writing, ids and verification of the five layers; judgement of yaku and fu; scores and settlement; positions and legal actions; recorder; gateway for players (mjai-compatible); game runner; evaluation; arena; import from Tenhou (XML reproduces the wall; JSON has no wall)

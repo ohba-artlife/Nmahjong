@@ -33,6 +33,8 @@ A violation raises ValidationError. The offending event is not added (the state 
 It stands between the table (the recorder) and a player, a person or an AI. The form of the exchange is mjai (overview.md §6, design/observation.md).
 The situation is a sequence of mjai events (other players' hands and draws are `"?"`) + `request_action`; the action is an mjai response (dahai / reach / chi / pon / daiminkan / ankan / kakan / nukidora / hora / none / ryukyoku).
 
+**Declaring tenpai or noten (an addition to mjai)**: under a ruleset with `flow.tenpai_declaration` = `choice`, at an exhaustive draw the game runner asks each seat whose hand is tenpai, in order from the dealer and leaving out seats in riichi, with a `request_action` whose `possible_actions` is `[{"type": "tenpai"}, {"type": "noten"}]` (`context.phase` is `"D"`). The answer is `{"type": "tenpai"}` or `{"type": "noten"}`. The answer `{"type": "none"}` is taken as tenpai, so a player that does not know this request always declares tenpai. mjai itself has no such request; the result appears in the mjai event `ryukyoku` as before.
+
 ```python
 gw = Gateway(recorder, {0: player, 1: player, …})
 action = gw.ask(seat, "A")        # sends the situation, checks the action that comes back and returns it (ValidationError or a default action if it is not a legal action)

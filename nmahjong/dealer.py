@@ -70,6 +70,7 @@ class Dealer:
                               check_legal=check_legal, parent=parent)
         self.gw = GW.Gateway(self.rc, players or {}, strict=strict)
         self._decide = decide
+        self._declared = None                     # 打ち直しのとき：(局の番号, 席) -> 記録で聴牌を宣言したか（replay_with_dealer が入れる）
         self.walls = self.rc.walls
         self.log: List[str] = []           # 進行役が自分で決めたことの記録（終了の理由など）
 
@@ -609,12 +610,22 @@ class Dealer:
         st = self._state()
         nm = self.g.get("nagashi_mangan") or {}
         ten = [self.tenpai(st, s) for s in range(M)]
-        if self.fl.get("tenpai_declaration") == "choice" and self._choose is not None:
-            # 聴牌・不聴は本人が選ぶルール：聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する
+        if self._declared is not None:
+            # 対局の打ち直し：記録にある宣言のとおり（聴牌していない人を聴牌にはしない）
+            ri = len(self.rc.rec["rounds"]) - 1
+            ten = [ten[s] and bool(self._declared(ri, s)) for s in range(M)]
+        elif self.fl.get("tenpai_declaration") == "choice":
+            # 聴牌・不聴は本人が選ぶルール：手が聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する（聞かない）。
+            # 聞く先：choose があればそれ（卓を動かす側が決める）。無ければ、その席の打ち手（接続口の phase D）。どちらも無ければ全員が宣言する。
+            at = len(self._evs()) - 1
             for k in range(M):
                 s = (state["oya"] + k) % M
-                if ten[s] and not st.riichi[s]:
+                if not ten[s] or st.riichi[s]:
+                    continue
+                if self._choose is not None:
                     ten[s] = bool(self._choose("tenpai", s, list(state["scores"])))
+                elif self._decide is None and s in self.gw.players:
+                    ten[s] = self.gw.ask(s, "D", at, legal=[{"type": "tenpai"}, {"type": "noten"}])["type"] != "noten"
         deltas = self._base_deltas()
         reason = "exhaustive"
         nagashi = []
@@ -830,6 +841,12 @@ def replay_with_dealer(rec: dict, rs: dict, ts: dict, walls: Dict[str, dict], th
         d = Dealer(rs, ts, decide=decide, player_info=copy.deepcopy(rec["players"]), source=copy.deepcopy(rec["source"]),
                    parent=copy.deepcopy(rec.get("parent")), check_legal=check_legal)
     rounds = rec["rounds"]
+
+    def declared(ri, seat):
+        dr = (rounds[ri].get("result") or {}).get("draw") if ri < len(rounds) else None
+        return True if not dr or "tenpai" not in dr else bool(dr["tenpai"][seat])
+    if not through_gateway:                           # 接続口ごしのときは、ReplayPlayer が phase D に記録どおり答える
+        d._declared = declared
     # 切断・復帰の印（abort、resume つき）は対局の進行ではないので、記録にある位置へそのまま入れる
     push0 = d.rc.push
 

@@ -157,7 +157,9 @@
          "kan",
          "nuki",
          "pass",
-         "draw_declare"
+         "draw_declare",
+         "tenpai",
+         "noten"
         ]
        },
        "tile": {
@@ -209,7 +211,9 @@
           "kan",
           "nuki",
           "pass",
-          "draw_declare"
+          "draw_declare",
+          "tenpai",
+          "noten"
          ]
         },
         "tile": {

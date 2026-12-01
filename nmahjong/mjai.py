@@ -146,6 +146,8 @@ def from_mjai_action(resp: dict, ts: dict, obs: dict) -> dict:
         return {"type": "tsumo" if resp.get("actor") == resp.get("target") else "ron"}
     if t == "ryukyoku":
         return {"type": "draw_declare", "reason": resp.get("reason", "nine_terminals")}
+    if t in ("tenpai", "noten"):                  # 荒牌流局での聴牌・不聴の宣言（mjai に無いので、この形式で足した応答）
+        return {"type": t}
     if t in ("chi", "pon", "daiminkan"):
         ld = obs.get("last_discard")
         if not ld:
@@ -216,4 +218,6 @@ def request_action(obs: dict, legal: List[dict], ts: dict, request_id: str, time
             pa.append({"type": "nukidora", "pai": _pai(ts, a["tile"]), "tile": a["tile"]})
         elif t == "draw_declare":
             pa.append({"type": "ryukyoku", "reason": a.get("reason")})
+        elif t in ("tenpai", "noten"):
+            pa.append({"type": t})
     return _ev(type="request_action", request_id=request_id, time=time or {"grace_ms": 0, "bank_ms": 0, "deadline_ms": 0}, possible_actions=pa)

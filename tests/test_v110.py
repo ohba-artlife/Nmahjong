@@ -142,7 +142,7 @@ class TestTopAtFinish(unittest.TestCase):
 class TestCallerAndNames(unittest.TestCase):
     def test_T16_6_caller_calls_and_is_reproducible(self):
         """同梱の打ち手 caller は鳴き・カンをする。同じ種なら同じ対局。割合を 0 にすれば鳴かない。"""
-        self.assertEqual(sorted(B.BOTS), ["caller", "simple", "tsumogiri"])
+        self.assertEqual(sorted(B.BOTS), ["caller", "collector", "simple", "tsumogiri"])
         rs = R.find(name="mleague")
         d, rec, ts = play(rs, "c", lambda s: B.make_caller(f"c/{s}"))
         self.assertEqual(REC.validate(rec, rs, ts, d.walls), [])

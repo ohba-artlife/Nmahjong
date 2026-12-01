@@ -20,6 +20,7 @@
 
   /* 応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。 */
   function defaultAction(obs, legal, phase) {
+    if (phase === "D") return { type: "tenpai" };
     if (phase === "B") {
       const ds = legal.filter(a => a.type === "discard");
       const d = ds.find(a => a.tile === obs.drawn);
@@ -58,6 +59,7 @@
       this.requests = 0;
       this._sticks = [];
       this._choose = opt.choose || null;
+      this._declared = null;                      // 打ち直しのとき：(局の番号, 席) => 記録で聴牌を宣言したか（replayWithDealer が入れる）
       this._clock = opt.clock || (() => Date.now() / 1000);
       this._t0 = null;
     }
@@ -134,6 +136,7 @@
         if (!p) throw new ValidationError(`seat ${seat} の打ち手が無い`);
         const resp = await p({ seat, phase, round: this._rnd().index, at, obs: deepCopy(obs), legal: deepCopy(legal) });
         if (!isObj(resp) || typeof resp.type !== "string") throw new ValidationError(`応答が行動の形ではない: ${JSON.stringify(resp)}`);
+        if (phase === "D" && resp.type === "pass") return { type: "tenpai" };   // 宣言を知らない打ち手は、必ず聴牌を宣言する
         const key = this.rc.key(resp);
         const hit = legal.find(a => this.rc.key(a) === key);
         if (!hit) throw new ValidationError(`seat ${seat} の応答 ${JSON.stringify(resp)} は打てる手に無い`);
@@ -538,12 +541,23 @@
       const rc = this.rc, M = this.M, sc = this.sc;
       const st = this._state();
       const nm = this.g.nagashi_mangan || {};
-      const ten = range(M).map(s => this.tenpai(st, s));
-      if (this.fl.tenpai_declaration === "choice" && this._choose !== null) {
-        // 聴牌・不聴は本人が選ぶルール：聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する
+      let ten = range(M).map(s => this.tenpai(st, s));
+      if (this._declared) {
+        // 対局の打ち直し：記録にある宣言のとおり（聴牌していない人を聴牌にはしない）
+        const ri = rc.rec.rounds.length - 1;
+        ten = ten.map((t, s) => t && Boolean(this._declared(ri, s)));
+      } else if (this.fl.tenpai_declaration === "choice") {
+        // 聴牌・不聴は本人が選ぶルール：手が聴牌している人に、親（東家）から順に聞く。立直者は必ず聴牌を宣言する（聞かない）。
+        // 聞く先：choose があればそれ（卓を動かす側が決める）。無ければ、その席の打ち手（phase D）。どちらも無ければ全員が宣言する。
+        const at = this._evs().length - 1;
         for (let k = 0; k < M; k++) {
           const s = (state.oya + k) % M;
-          if (ten[s] && !st.riichi[s]) ten[s] = Boolean(await this._choose("tenpai", s, state.scores.slice()));
+          if (!ten[s] || st.riichi[s]) continue;
+          if (this._choose !== null) ten[s] = Boolean(await this._choose("tenpai", s, state.scores.slice()));
+          else if (!this.decide && this.players[s]) {
+            const [obs] = this.legal(s, "C", at);
+            ten[s] = (await this._request(s, "D", at, obs, [{ type: "tenpai" }, { type: "noten" }])).type !== "noten";
+          }
         }
       }
       const deltas = this._baseDeltas();
@@ -728,14 +742,18 @@
   async function replayWithDealer(rec, rs, ts, walls, throughPlayers) {
     const M = normalize(rs).players;
     const rounds = rec.rounds;
+    // 聴牌・不聴の宣言は、記録の流局の結果（draw.tenpai）のとおり
+    const declared = (ri, seat) => { const dr = ri < rounds.length && rounds[ri].result ? rounds[ri].result.draw : null; return !dr || !dr.tenpai ? true : Boolean(dr.tenpai[seat]); };
     let d;
     const common = { playerInfo: deepCopy(rec.players), source: deepCopy(rec.source), parent: deepCopy(rec.parent === undefined ? null : rec.parent) };
     if (throughPlayers) {
       const players = {};
-      for (let s = 0; s < M; s++) players[s] = msg => actualAction(rec, msg.round, msg.at, msg.seat, msg.phase) || { type: "pass" };
+      for (let s = 0; s < M; s++) players[s] = msg => (msg.phase === "D" ? { type: declared(msg.round, msg.seat) ? "tenpai" : "noten" }
+        : actualAction(rec, msg.round, msg.at, msg.seat, msg.phase) || { type: "pass" });
       d = new Dealer(rs, ts, Object.assign({ players, checkLegal: true }, common));
     } else {
       d = new Dealer(rs, ts, Object.assign({ decide: (seat, phase, at) => actualAction(rec, d.rc.rec.rounds.length - 1, at, seat, phase), checkLegal: false }, common));
+      d._declared = declared;
     }
     const push0 = d.rc.push.bind(d.rc);
     const sync = () => {
@@ -789,46 +807,71 @@
 
   // ---- 同梱の打ち手（bots.py と同じ打ち方。進行役の players に渡す関数） ----
   // caller が宣言・鳴きをする割合（残りは見送って simple と同じに打つ）
-  const CALLER_RATES = { reach: 0.9, nukidora: 0.9, ankan: 0.6, kakan: 0.6, daiminkan: 0.4, pon: 0.3, chi: 0.2, ryukyoku: 1.0 };
+  // hora＝和了れるときに和了る割合、noten＝荒牌流局で聴牌しているのに不聴を宣言する割合
+  const CALLER_RATES = { reach: 0.9, nukidora: 0.9, ankan: 0.6, kakan: 0.6, daiminkan: 0.4, pon: 0.3, chi: 0.2, ryukyoku: 1.0, noten: 0.0, hora: 1.0 };
+  // collector の割合：立直しない・和了は 3 割・暗槓は必ず
+  const COLLECTOR_RATES = { reach: 0.0, hora: 0.3, ankan: 1.0 };
   const bots = {
     /* 何もしない：ツモ切り、見送り */
     tsumogiri(msg) { return defaultAction(msg.obs, msg.legal, msg.phase); },
     /* 鳴き・カンもする打ち手（bots.py の make_caller と同じ判断）。caller(ts, 種, 割合) で席ごとに作る */
-    caller(ts, seed, rates) {
+    caller(ts, seed, rates, collect) {
       const rate = Object.assign({}, CALLER_RATES, rates || {});
       const base = bots.simple(ts);
+      const count = (xs, x) => xs.filter(k => k === x).length;
       const kinds = [["reach", a => a.type === "riichi"], ["nukidora", a => a.type === "nuki"], ["ankan", a => a.type === "kan" && a.kind === "ankan"],
         ["kakan", a => a.type === "kan" && a.kind === "kakan"], ["daiminkan", a => a.type === "kan" && a.kind === "minkan"],
         ["pon", a => a.type === "pon"], ["chi", a => a.type === "chi"], ["ryukyoku", a => a.type === "draw_declare"]];
       seed = seed === undefined ? "caller" : seed;
       let n = 0;
+      const draw = name => {
+        n += 1;
+        const h = NM.sha256(new TextEncoder().encode(`${seed}|${n}`));
+        let x = 0n;
+        for (let i = 0; i < 8; i++) x = (x << 8n) | BigInt(h[i]);
+        return Number(x) / 18446744073709551616 < rate[name];
+      };
       return msg => {
-        const acts = msg.legal;
+        let acts = msg.legal;
         const win = acts.find(a => a.type === "tsumo" || a.type === "ron");
-        if (win) return win;
-        let noRiichi = false;
+        if (win) {
+          if (rate.hora >= 1 || draw("hora")) return win;                    // 割合 hora が 1 なら数えずに和了る
+          acts = acts.filter(a => a.type !== "tsumo" && a.type !== "ron");   // 和了を見送った
+        }
+        if (acts.some(a => a.type === "tenpai")) return { type: rate.noten > 0 && draw("noten") ? "noten" : "tenpai" };   // 荒牌流局での宣言
         for (const [name, is] of kinds) {
           const a = acts.find(is);
           if (!a) continue;
-          n += 1;
-          const h = NM.sha256(new TextEncoder().encode(`${seed}|${n}`));
-          let x = 0n;
-          for (let i = 0; i < 8; i++) x = (x << 8n) | BigInt(h[i]);
-          if (Number(x) / 18446744073709551616 < rate[name]) return a;
-          if (name === "reach") noRiichi = true;
+          if (draw(name)) return a;
+          if (name === "reach") acts = acts.filter(x => x.type !== "riichi");   // 立直を見送った：simple に立直の候補を見せない
         }
-        return base(noRiichi ? Object.assign({}, msg, { legal: acts.filter(a => a.type !== "riichi") }) : msg);   // 立直を見送った：simple に立直の候補を見せない
+        const ds = acts.filter(a => a.type === "discard");
+        if (collect && ds.length) {                                          // 手に少ない牌種から切る。同じ枚数なら simple と同じ
+          const kk = ds.map(a => ts.tiles[a.tile].kind);
+          let best = null, bestV = null;
+          for (let i = ds.length - 1; i >= 0; i--) {
+            const v = [count(kk, kk[i]), bots._isolation(kk[i], kk)];
+            if (bestV === null || v[0] < bestV[0] || (v[0] === bestV[0] && v[1] < bestV[1])) { best = ds[i]; bestV = v; }
+          }
+          return best;
+        }
+        return base(acts === msg.legal ? msg : Object.assign({}, msg, { legal: acts }));
       };
+    },
+    /* 同じ牌を集めて暗槓する打ち手（bots.py の make_collector と同じ判断）：caller の collect に COLLECTOR_RATES を合わせたもの */
+    collector(ts, seed, rates) {
+      return bots.caller(ts, seed === undefined ? "collector" : seed, Object.assign({}, COLLECTOR_RATES, rates || {}), true);
+    },
+    _isolation(kind, kinds) {
+      const same = kinds.filter(k => k === kind).length - 1;
+      if (kind.length !== 2) return same * 4 + 1;
+      const n = Number(kind[0]), s = kind[1];
+      const cnt = d => (n + d >= 1 && n + d <= 9 ? kinds.filter(k => k === (n + d) + s).length : 0);
+      return same * 4 + (cnt(-1) + cnt(1)) * 2 + cnt(-2) + cnt(2) + (n >= 2 && n <= 8 ? 2 : 1);
     },
     /* 和了れるなら和了、立直できるなら立直、打牌は孤立した牌から。鳴かない（make(ts) で作る） */
     simple(ts) {
-      const isolation = (kind, kinds) => {
-        const same = kinds.filter(k => k === kind).length - 1;
-        if (kind.length !== 2) return same * 4 + 1;
-        const n = Number(kind[0]), s = kind[1];
-        const cnt = d => (n + d >= 1 && n + d <= 9 ? kinds.filter(k => k === (n + d) + s).length : 0);
-        return same * 4 + (cnt(-1) + cnt(1)) * 2 + cnt(-2) + cnt(2) + (n >= 2 && n <= 8 ? 2 : 1);
-      };
+      const isolation = bots._isolation;
       return msg => {
         const acts = msg.legal;
         const win = acts.find(a => a.type === "tsumo" || a.type === "ron");
@@ -847,4 +890,4 @@
     },
   };
 
-  const dealerMod = { Dealer, unsupported, defaultAction, replayWithDealer, differences, bots, CALLER_RATES };
+  const dealerMod = { Dealer, unsupported, defaultAction, replayWithDealer, differences, bots, CALLER_RATES, COLLECTOR_RATES };

@@ -1,4 +1,4 @@
-"""同梱ルールを全部、同梱の打ち手同士で 4 対局ずつ進める（鳴かない simple で 2、鳴き・カンもする caller で 2）：最後まで終わるか、できた対局が検証を通るか。
+"""同梱ルールを全部、同梱の打ち手同士で 5 対局ずつ進める（鳴かない simple で 2、鳴き・カンもする caller で 2、同じ牌を集めて暗槓する collector で 1）：最後まで終わるか、できた対局が検証を通るか。
 python3 tools/selfplay_all.py [ルール名 …]
 まだ従えない設定があるルールは、代わりの扱い（docs/programs/dealer.md §4）で進める。代わりの扱いが無いルールは「始めない」と出す。"""
 import os
@@ -17,9 +17,9 @@ for rs in sorted(R.bundled(), key=lambda x: x["name"]):
     ts = TS.find(id=rs["tileset"]["id"])
     M = R.normalize(rs)["players"]
     out = []
-    for g in range(4):
+    for g in range(5):
         seed = f"all-{rs['name']}-{g}"
-        make = (lambda s: B.BOTS["simple"]) if g < 2 else (lambda s: B.make_caller(f"{seed}/seat{s}"))   # noqa: E731
+        make = (lambda s: B.BOTS["simple"]) if g < 2 else (lambda s: (B.make_caller if g < 4 else B.make_collector)(f"{seed}/seat{s}"))   # noqa: E731
         try:
             d = D.Dealer(rs, ts, players={s: GW.FunctionPlayer(make(s), wants_events=False) for s in range(M)}, allow_unsupported=True)
         except ValidationError:

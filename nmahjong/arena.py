@@ -97,7 +97,7 @@ def run(rs: dict, ts: dict, entrants: Dict[str, Callable[[], object]], games: in
 
 def format_table(result: dict) -> str:
     M = len(result["table"][0]["ranks"])
-    head = f"{'名前':<14}{'対局':>5}{'平均順位':>8}  {'順位の内訳':<{3 * M + 2}}{'平均持ち点':>10}{'平均精算':>9}{'和了率':>8}{'放銃率':>8}{'立直率':>8}{'目安Rate':>9}"
+    head = f"{'名前':<14}{'対局':>5}{'平均順位':>8}  {'順位の内訳':<{3 * M + 2}}{'平均持ち点':>10}{'平均精算':>9}{'和了率':>8}{'放銃率':>8}{'立直率':>8}{'目安レート':>9}"
     lines = [head]
     for r in result["table"]:
         lines.append(f"{r['name']:<16}{r['games']:>5}{r['avg_rank']:>10.3f}  {'-'.join(str(x) for x in r['ranks']):<{3 * M + 6}}{r['avg_score']:>12.0f}{r['avg_settled']:>12.2f}"

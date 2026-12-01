@@ -57,11 +57,19 @@ for name in ("nm-2p-1-mps", "nm-2p-4-mps", "nm-2p-7-mps", "nm-2p-10-mpsz", "nm-2
     rs = R.find(name=name)
     ts = TS.find(id=rs["tileset"]["id"])
     M = R.normalize(rs)["players"]
-    for bot in ("simple", "tsumogiri", "mix", "caller"):
+    for bot in ("simple", "tsumogiri", "mix", "caller", "collector", "noten"):
         if bot == "tsumogiri" and not name.startswith("nm-"):
+            continue
+        if bot == "collector" and name not in ("nm-2p-4-mps", "nm-2p-7-mps", "mleague"):
+            continue
+        if bot == "noten" and name not in ("mleague", "wareme-de-pon"):   # 聴牌・不聴を選ぶルールで、半分は不聴を宣言する
             continue
         if bot == "caller":
             pick = lambda s: B.make_caller(f"js-{name}/seat{s}")   # noqa: E731
+        elif bot == "collector":
+            pick = lambda s: B.make_collector(f"js-{name}/seat{s}")   # noqa: E731
+        elif bot == "noten":
+            pick = lambda s: B.make_caller(f"js-{name}/seat{s}", {"noten": 0.5})   # noqa: E731
         else:
             pick = lambda s: B.BOTS["simple" if (bot == "simple" or (bot == "mix" and s % 2 == 0)) else "tsumogiri"]   # noqa: E731
         d = D.Dealer(rs, ts, players={s: GW.FunctionPlayer(pick(s), wants_events=False) for s in range(M)})
