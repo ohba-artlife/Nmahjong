@@ -302,13 +302,20 @@
     computeId(norm) { const o = {}; for (const k of Object.keys(norm)) if (!["id", "name", "meta"].includes(k)) o[k] = norm[k]; return sha256Id(o); },
     finalize(rs) { const n = ruleset.normalize(rs); n.id = ruleset.computeId(n); return n; },
     filename(rs) { return `${rs.name}_${idHex64(rs.id)}.ruleset.json`; },
+    // 予約した嶺上牌ではツモ山が減らないので、王牌外の位置を使えない。
+    reservedWallErrors(wr) {
+      if (!isObj(wr) || wr.rinshan_reserved !== true) return [];
+      return ["kan_dora", "kan_ura", "rinshan"]
+        .filter(key => Array.isArray(wr[key]) && wr[key].some(x => Number.isInteger(x) && x < 0))
+        .map(key => `wall_rules.${key}: rinshan_reserved=true のときは負のオフセットを使えない`);
+    },
     // 基本検証：正規形にできる・id 一致・語彙（enum 表にある項目）。完全な §5 検証は Python 実装が正
     validate(rs) {
       const n = ruleset.normalize(rs);
       if (n.format !== "nmahjong-ruleset") throw new ValidationError("format が nmahjong-ruleset ではない");
       if (rs.id !== undefined && rs.id !== ruleset.computeId(n)) throw new ValidationError("id がハッシュと一致しない");
       const d = defaults();
-      const errs = [];
+      const errs = ruleset.reservedWallErrors(n.wall_rules);
       walk(n, "", (path, v) => {
         const key = path.split(".").pop();
         const parent = path.split(".").slice(-2).join(".");

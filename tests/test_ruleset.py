@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from nmahjong import ruleset as R, tileset as TS
+from nmahjong import dealer as D, recorder as RC, ruleset as R, tileset as TS
 from nmahjong.canon import ValidationError
 
 WALL4 = {"deal": "N_each_then_1_to_dealer", "dead_wall": 14, "dora_indicator": [8], "ura_indicator": [9],
@@ -57,6 +57,45 @@ class TestRuleset(unittest.TestCase):
             rs = minimal(self.ts); mutate(rs)
             with self.assertRaises(ValidationError):
                 R.validate(R.finalize(rs), self.ts)
+
+    def test_reserved_replacements_require_dead_wall_offsets(self):
+        """The spec §2.2 says reserved replacements do not move the live-wall end (#10)."""
+        valid = minimal(self.ts)
+        valid["wall_rules"]["rinshan_reserved"] = True
+        R.validate(R.finalize(valid), self.ts)
+        RC.Recorder(R.finalize(valid), self.ts)
+        D.Dealer(R.finalize(valid), self.ts)
+
+        for key in ("kan_dora", "kan_ura", "rinshan"):
+            bad = copy.deepcopy(valid)
+            bad["wall_rules"][key][0] = -1
+            bad = R.finalize(bad)
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValidationError, "wall_rules." + key + ".*rinshan_reserved"):
+                    R.validate(bad, self.ts)
+                with self.assertRaisesRegex(ValidationError, "wall_rules." + key + ".*rinshan_reserved"):
+                    RC.Recorder(bad, self.ts)
+                with self.assertRaisesRegex(ValidationError, "wall_rules." + key + ".*rinshan_reserved"):
+                    D.Dealer(bad, self.ts, allow_unsupported=True)
+
+        reported = R.new_from(R.find(name="tenhou-3p"), "reserved-test", {
+            "wall_rules.dead_wall": 10, "wall_rules.dora_indicator": [0],
+            "wall_rules.ura_indicator": [1], "wall_rules.rinshan": [8, 9, 6, 7, 4, 5, 2, 3],
+            "wall_rules.rinshan_reserved": True, "wall_rules.kan_dora": [-2, -4, -6, -8],
+            "wall_rules.kan_ura": [-1, -3, -5, -7],
+        })
+        ts = TS.find(id=reported["tileset"]["id"])
+        with self.assertRaisesRegex(ValidationError, r"wall_rules.kan_dora.*rinshan_reserved"):
+            R.validate(reported, ts)
+        with self.assertRaisesRegex(ValidationError, r"wall_rules.kan_dora.*rinshan_reserved"):
+            D.Dealer(reported, ts)
+
+        # Existing rules which really move the live-wall end remain valid.
+        tenhou = R.find(name="tenhou-3p")
+        ts = TS.find(id=tenhou["tileset"]["id"])
+        self.assertTrue(any(x < 0 for x in tenhou["wall_rules"]["kan_dora"]))
+        R.validate(tenhou, ts)
+        RC.Recorder(tenhou, ts)
 
     def test_T3_4_unknown_keys_and_vocab_rejected(self):
         for extra in (

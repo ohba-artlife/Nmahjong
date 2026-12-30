@@ -86,6 +86,20 @@ t("T8-5 省略形から同じ id（既定値の埋め方が Python と同じ）"
   assert.throws(() => NM.ruleset.normalize(unknown), /未知/);
 });
 
+t("T8-5b 予約した嶺上牌と負のオフセットを組み合わせられない", () => {
+  const base = B.rulesets.find(x => x.name === "tenhou-4p-hanchan-red");
+  const valid = JSON.parse(JSON.stringify(base));
+  valid.wall_rules.rinshan_reserved = true;
+  assert.deepStrictEqual(NM.ruleset.validate(NM.ruleset.finalize(valid)), []);
+  for (const key of ["kan_dora", "kan_ura", "rinshan"]) {
+    const bad = JSON.parse(JSON.stringify(valid)); bad.wall_rules[key][0] = -1;
+    assert.throws(() => NM.ruleset.validate(NM.ruleset.finalize(bad)), new RegExp("wall_rules." + key + ".*rinshan_reserved"));
+  }
+  const tenhou = B.rulesets.find(x => x.name === "tenhou-3p");
+  assert.ok(tenhou.wall_rules.kan_dora.some(x => x < 0));
+  assert.deepStrictEqual(NM.ruleset.validate(tenhou), []);
+});
+
 t("T8-6 正規化 JSON（キー順・非 ASCII・整数値）", () => {
   const s = new TextDecoder().decode(NM.canonicalJson({ b: 1, a: [1.5, 2, "あ", null, true], "ß": { z: 0, y: "x" } }));
   assert.strictEqual(s, '{"a":[1.5,2,"あ",null,true],"b":1,"ß":{"y":"x","z":0}}');

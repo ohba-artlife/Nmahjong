@@ -67,6 +67,21 @@ async function t(name, fn) { const c = await fn(); n++; console.log("ok", name +
     assert.throws(() => r.push({ t: "draw", who: first.who, tile: 0 }), /ツモが 2 回/);
   });
 
+  await t("T14-4a 予約した嶺上牌と負のオフセットのルールでは始めない", () => {
+    const [base, ts] = find("tenhou-4p-hanchan-red");
+    const valid = JSON.parse(JSON.stringify(base));
+    valid.wall_rules.rinshan_reserved = true;
+    new G.recorder.Recorder(NM.ruleset.finalize(valid), ts);
+    new G.dealer.Dealer(NM.ruleset.finalize(valid), ts);
+    for (const key of ["kan_dora", "kan_ura", "rinshan"]) {
+      const bad = JSON.parse(JSON.stringify(valid)); bad.wall_rules[key][0] = -1;
+      const rs = NM.ruleset.finalize(bad);
+      const reason = new RegExp("wall_rules." + key + ".*rinshan_reserved");
+      assert.throws(() => new G.recorder.Recorder(rs, ts), reason);
+      assert.throws(() => new G.dealer.Dealer(rs, ts, { allowUnsupported: true }), reason);
+    }
+  });
+
   await t("T14-4b 槍槓も合法手と照合する。暗槓の牌へのロンは、認めるルールの国士無双だけ", () => {
     const d = games.find(x => x.rs === "jantama-4p");
     const rnd = d.rec.rounds[0], kan = rnd.events[3], win = rnd.events[4];

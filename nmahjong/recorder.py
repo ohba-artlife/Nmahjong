@@ -31,6 +31,9 @@ class Recorder:
                  check_legal: bool = True, parent: Optional[dict] = None):
         self.rs, self.ts = rs, ts
         self.norm = R.normalize(rs)
+        errs = R._reserved_wall_errors(self.norm["wall_rules"])
+        if errs:
+            raise ValidationError("; ".join(errs))
         self.M, self.N = self.norm["players"], self.norm["hand_size"]
         self.check_legal = check_legal
         self.walls: Dict[str, dict] = {}

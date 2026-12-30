@@ -4,6 +4,10 @@ A summary of the changes of each version, newest first. The version number is "m
 
 The id of a bundled ruleset is the hash of its content, so correcting a ruleset changes its id. Rulesets whose ids change are named in the entry of that version.
 
+## Unreleased
+
+- **Reject inconsistent reserved replacement positions (#10)**: Python and JavaScript reject negative offsets in `kan_dora`, `kan_ura` or `rinshan` when `rinshan_reserved` is true. The recorders (and therefore the game runners) reject this combination even if validation was skipped. These offsets refer to live-wall tiles which do not enter the dead wall while the reserved replacement tiles are used. Existing bundled ruleset ids do not change.
+
 ## 1.1.1 (2026-12-02)
 
 Parts of issues #1, #3 and #5 that 1.1.0 left undone. Each item of the three reports was checked again, running the steps written in the reports.

@@ -296,6 +296,8 @@
       opt = opt || {};
       this.rs = rs; this.ts = ts;
       this.norm = normalize(rs);
+      const errs = NM.ruleset.reservedWallErrors(this.norm.wall_rules);
+      if (errs.length) throw new ValidationError(errs.join("; "));
       this.M = this.norm.players; this.N = this.norm.hand_size;
       this.checkLegal = opt.checkLegal === undefined ? true : opt.checkLegal;
       this.walls = {};

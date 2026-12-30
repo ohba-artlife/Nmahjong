@@ -144,7 +144,7 @@ The wall is **consumed from the head** in the order of wall.md (deal → draws �
 - When dead_wall = 0, the position items are not written. An offset is 0 or more and less than dead_wall (only kan_dora / kan_ura / rinshan may also be negative), and no two items use the same position
 - Each time a replacement tile is used, the tiles that can be drawn decrease by one (the last live tile enters the dead wall). A replacement tile after the rinshan array is used up is the tile on the side of the end of the live wall
 - A round ends when the `K − dead_wall`-th tile has been consumed (it ends earlier by the number of replacement tiles taken for kans and nuki)
-- `rinshan_reserved` (MAY; only `true` can be written, and only when rinshan is an array of positions): a rule in which the tiles for replacement are set aside in the dead wall (Toutenkou: "draw up to the tile next to the dora indicator"). While the tiles listed in rinshan are being used, taking a replacement does not shorten the round. A replacement after the listed tiles are used up is taken from the end of the live wall and the round ends earlier by that much. If it is not written, the behaviour is as before, and the id does not change
+- `rinshan_reserved` (MAY; only `true` can be written, and only when rinshan is an array of positions): a rule in which the tiles for replacement are set aside in the dead wall (Toutenkou: "draw up to the tile next to the dora indicator"). While the tiles listed in rinshan are being used, taking a replacement does not shorten the round. A replacement after the listed tiles are used up is taken from the end of the live wall and the round ends earlier by that much. If it is not written, the behaviour is as before, and the id does not change. The combination of `rinshan_reserved: true` and any negative offset in `kan_dora`, `kan_ura` or `rinshan` is unsupported and rejected: while the replacement tiles are reserved, the corresponding live-wall tiles do not enter the dead wall
 
 ### 2.3 game_rules — rules of play
 
@@ -379,7 +379,7 @@ A record refers to it with `"ruleset": {"name", "id"}`. The id is authoritative.
 3. tileset.id is an existing tileset (when available). K is obtained
 4. players ≥ 1, hand_size ≥ 1, the length of winds = players and the winds are in the vocabulary
 5. N×M+1 + dead_wall ≤ K
-6. Offsets inside the dead wall are in range and not repeated. No position items when dead_wall=0. dora_indicator and ura_indicator, and kan_dora and kan_ura, have the same length
+6. Offsets inside the dead wall are in range and not repeated. No position items when dead_wall=0. dora_indicator and ura_indicator, and kan_dora and kan_ura, have the same length. When rinshan_reserved=true, kan_dora, kan_ura and rinshan must not contain negative offsets
 7. The length of rinshan ≥ max_kans (plus the number of tiles that can be set aside, if nuki.enabled)
 8. When agari_form=standard, N mod 3 = 1
 9. The targets of mark_overrides and chips (mark / tile_kind / tile_id) exist in the tileset (error). A key of marks that is not in the tileset is a **warning** (no effect; when the default red is applied to a tileset without red tiles). effects are in the vocabulary; `none` can be used only alone; `reverse` only together with `almighty`

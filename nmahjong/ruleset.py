@@ -316,6 +316,19 @@ def _han_value(v, path, errs):
         errs.append(f"{path}: 不正な値 {v!r}")
 
 
+def _reserved_wall_errors(wr: dict) -> List[str]:
+    """予約した嶺上牌ではツモ山が減らないので、王牌外の位置を使えない。"""
+    if not isinstance(wr, dict) or wr.get("rinshan_reserved") is not True:
+        return []
+    return [
+        f"wall_rules.{key}: rinshan_reserved=true のときは負のオフセットを使えない"
+        for key in ("kan_dora", "kan_ura", "rinshan")
+        if isinstance(wr.get(key), list) and any(
+            isinstance(x, int) and x < 0 for x in wr[key]
+        )
+    ]
+
+
 def validate(rs: dict, ts: Optional[dict] = None, search_dirs=()) -> Tuple[dict, List[str]]:
     """ruleset.md §5。戻り値 (正規形, 警告の列)。エラーは ValidationError（複数を ; で連結）。"""
     norm = normalize(rs)
@@ -377,6 +390,7 @@ def validate(rs: dict, ts: Optional[dict] = None, search_dirs=()) -> Tuple[dict,
     if not isinstance(wr, dict):
         errs.append("wall_rules が無い")
     else:
+        errs.extend(_reserved_wall_errors(wr))
         _enum(wr.get("deal"), "deal", "wall_rules.deal", errs)
         if _int(wr.get("dead_wall"), "wall_rules.dead_wall", errs, lo=0):
             dead = wr["dead_wall"]
