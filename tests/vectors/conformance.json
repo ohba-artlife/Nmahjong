@@ -236,6 +236,12 @@
    "id": "sha256:20763f9e589821262daceb0c9a9d863cc30aef989335a09eceb4a1fffc355e1b"
   },
   {
+   "file": "nmahjong/data/tilesets/mpsz_781c016203b86de07c304efb702000c8136b6f706481cca11c2c49c0932842ae.tileset.json",
+   "name": "mpsz",
+   "K": 136,
+   "id": "sha256:781c016203b86de07c304efb702000c8136b6f706481cca11c2c49c0932842ae"
+  },
+  {
    "file": "nmahjong/data/tilesets/mpsz_87f888e48259f4c2d339153df17d32db7ba9e1bcd9f9fef774c2159ca82e2c4d.tileset.json",
    "name": "mpsz",
    "K": 136,

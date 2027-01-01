@@ -1,9 +1,9 @@
 {
   "name": "nmahjong",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "description": "Data formats for N-tile mahjong: second implementation (JavaScript, no dependencies)",
   "main": "nmahjong.js",
-  "scripts": { "test": "node test.js && node test_game.js" },
+  "scripts": { "test": "node test.js && node test_game.js && node test_ruleset2.js && node test_rulegen2.js" },
   "license": "MIT",
   "private": true
 }

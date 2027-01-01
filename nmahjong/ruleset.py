@@ -209,8 +209,26 @@ def _enabled_extra(path: str, key: str, given: dict) -> bool:
     return False
 
 
+def _is_v2(rs) -> bool:
+    return isinstance(rs, dict) and isinstance(rs.get("version"), str) and (rs["version"] == "2" or rs["version"].startswith("2."))
+
+
+def _is_engine_form(rs) -> bool:
+    """normalize() が 2.0 のファイルから作った「対局を動かす形」か（"v2" を持つ）。"""
+    return _is_v2(rs) and isinstance(rs.get("v2"), dict)
+
+
 def normalize(rs: dict) -> dict:
-    """省略項目に既定値を埋めた正規形を返す（id は再計算しない）。未知キーは ValidationError。"""
+    """省略項目に既定値を埋めた正規形を返す（id は再計算しない）。未知キーは ValidationError。
+    version が 2.x のファイルは、対局を動かす形（ruleset2.engine_form）を返す。"""
+    if _is_v2(rs):
+        if _is_engine_form(rs):
+            return json.loads(json.dumps(rs))          # 対局を動かす形は、そのまま（何回通しても同じ）
+        from . import ruleset2
+        try:
+            return ruleset2.engine_form(rs)
+        except ruleset2.Bad as e:
+            raise ValidationError(str(e))
     if not isinstance(rs, dict):
         raise ValidationError("ruleset がオブジェクトではない")
     errors: List[str] = []
@@ -259,12 +277,28 @@ def normalize(rs: dict) -> dict:
 
 
 def compute_id(norm: dict) -> str:
-    """id ＝ id・name・meta を除く正規形の正規化 JSON の SHA-256（unknown は含める）。"""
+    """id ＝ id・name・meta を除く正規形の正規化 JSON の SHA-256（unknown は含める）。2.x は、2.0 の決まりで計算した id。"""
+    if _is_v2(norm):
+        if _is_engine_form(norm) and isinstance(norm.get("id"), str):
+            return norm["id"]                           # 対局を動かす形：normalize() が計算した id
+        from . import ruleset2
+        try:
+            return ruleset2.compute_id(norm)            # ファイルの形：中身から計算する（ファイルの id は信じない）
+        except ruleset2.Bad as e:
+            raise ValidationError(str(e))
     return sha256_id({k: v for k, v in norm.items() if k not in ("id", "name", "meta")})
 
 
 def finalize(rs: dict) -> dict:
     """正規形にして id を付ける（生成器用）。"""
+    if _is_v2(rs):
+        from . import ruleset2
+        out = dict(rs); out.pop("id", None)
+        try:
+            out["id"] = ruleset2.compute_id(out)
+        except ruleset2.Bad as e:
+            raise ValidationError(str(e))
+        return out
     n = normalize(rs)
     n["id"] = compute_id(n)
     return n
@@ -316,8 +350,27 @@ def _han_value(v, path, errs):
         errs.append(f"{path}: 不正な値 {v!r}")
 
 
-def validate(rs: dict, ts: Optional[dict] = None, search_dirs=()) -> Tuple[dict, List[str]]:
+def reserved_negative(wr) -> Optional[str]:
+    """補充用の牌を取り分ける（rinshan_reserved）のに、kan_dora・kan_ura・rinshan に負の位置があり、kan_shrink が無い牌山の形なら、断る文を返す。
+    カンで山が減らないので、その位置の牌が山に残り、表示牌と同じ牌を誰かがツモる（Issue #10）。"""
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    if not isinstance(wr, dict) or wr.get("rinshan_reserved") is not True or (num(wr.get("kan_shrink")) and wr["kan_shrink"] >= 1):
+        return None
+    neg = [k for k in ("kan_dora", "kan_ura", "rinshan") if isinstance(wr.get(k), list) and any(num(x) and x < 0 for x in wr[k])]
+    if not neg:
+        return None
+    return f"wall_rules.rinshan_reserved: true のとき、{'・'.join(neg)} に負の位置は書けない（カンで山が減らないので、その位置の牌が山に残る。形式 2 の wall_rules.kan_shrink で書く）"
+
+
+def validate(rs: dict, ts: Optional[dict] = None, search_dirs=(), _v2_legacy: bool = False) -> Tuple[dict, List[str]]:
     """ruleset.md §5。戻り値 (正規形, 警告の列)。エラーは ValidationError（複数を ; で連結）。"""
+    if _is_v2(rs):
+        from . import ruleset2
+        if _is_engine_form(rs):
+            raise ValidationError("対局を動かす形（normalize の結果）は検査できない。元のファイルを渡す")
+        return ruleset2.engine_validate(rs, ts, search_dirs)
+    if isinstance(rs, dict) and "yakuhai_common" in (((rs.get("game_rules") or {}).get("yaku") or {}).get("overrides") or {}):
+        raise ValidationError("game_rules.yaku.overrides: yakuhai_common は 2.0 の役（1.x のファイルには書けない）")
     norm = normalize(rs)
     errs: List[str] = []
     warns: List[str] = []
@@ -410,6 +463,8 @@ def validate(rs: dict, ts: Optional[dict] = None, search_dirs=()) -> Tuple[dict,
             errs.append("dead_wall=0 のとき王牌内の位置項目は書けない")
         if "rinshan_reserved" in wr and (wr["rinshan_reserved"] is not True or not isinstance(rin, list)):
             errs.append("wall_rules.rinshan_reserved: true だけ。rinshan が位置の配列のときに書ける")
+        if not _v2_legacy and reserved_negative(wr):      # 1.x のファイル：この組み合わせは書けない（2.0 は kan_shrink で書く。2.0 の検査から呼ばれた時は、2.0 の側で見る）
+            errs.append(reserved_negative(wr))
         if d is not None and u is not None and len(d) != len(u):
             errs.append("dora_indicator と ura_indicator の長さが違う")
         if kd is not None and ku is not None and len(kd) != len(ku):
@@ -918,6 +973,19 @@ def new_from(base: Optional[dict], name: str, sets: Dict[str, Any]) -> dict:
     rs = copy.deepcopy(base) if base else {"format": FORMAT, "version": VERSION}
     rs["name"] = name
     rs.pop("id", None)
+    if _is_v2(rs):
+        # 2.0 の雛形：meta は出所だけ（空の文字列は書けない。converted_from・supersedes は引き継がない）。値が null の差分は「その項目を書かない」
+        rs["meta"] = {"source": f"nmahjong ruleset new --from {base.get('name')}"}
+        for pth, v in sets.items():
+            if v is None:
+                parts = pth.split("."); cur = rs
+                for p in parts[:-1]:
+                    cur = cur.get(p) if isinstance(cur, dict) else None
+                if isinstance(cur, dict):
+                    cur.pop(parts[-1], None)
+            else:
+                set_path(rs, pth, v)
+        return finalize(rs)
     rs["meta"] = {"source": f"nmahjong ruleset new --from {base.get('name')}" if base else "nmahjong ruleset new", "note": ""}
     for pth, v in sets.items():
         set_path(rs, pth, v)
@@ -929,6 +997,7 @@ _RS_DIR = os.path.join(_DATA, "rulesets")
 
 
 def bundled() -> List[dict]:
+    """同梱の 1.x のルール。2.0 の同梱は ruleset2.bundled2()（find は両方から探す）。"""
     out = []
     if os.path.isdir(_RS_DIR):
         for fn in sorted(os.listdir(_RS_DIR)):
@@ -939,7 +1008,8 @@ def bundled() -> List[dict]:
 
 
 def find(name: Optional[str] = None, id: Optional[str] = None, search_dirs=()) -> dict:
-    cands = list(bundled())
+    from . import ruleset2
+    cands = list(bundled()) + list(ruleset2.bundled2())
     for d in search_dirs:
         if d and os.path.isdir(d):
             for fn in os.listdir(d):
@@ -954,6 +1024,8 @@ def find(name: Optional[str] = None, id: Optional[str] = None, search_dirs=()) -
     hits = [rs for rs in cands if rs.get("name") == name]
     if not hits:
         raise ValidationError(f"ルール name {name!r} が見つからない")
+    if len({rs["id"] for rs in hits}) > 1 and any(not _is_v2(rs) for rs in hits) and any(_is_v2(rs) for rs in hits):
+        hits = [rs for rs in hits if not _is_v2(rs)]          # 同じ名前の 1.x と 2.0 がある時、名前だけの指定は 1.x を返す（2.0 は id で指定）
     if len({rs["id"] for rs in hits}) > 1:
         raise ValidationError(f"ルール name {name!r} は複数ある（id で指定）")
     return hits[0]

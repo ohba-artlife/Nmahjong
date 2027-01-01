@@ -49,6 +49,7 @@ t("T8-3 同梱牌表の id が Python と一致", () => {
     { colors: "m", marks: { "3m": ["red"], "5m": ["red"], "7m": ["red"] } }, { colors: "m" }, { colors: "mps" },
     { colors: "mpsz", marks: { "5m": ["red", "gold"], "5p": ["red", "gold"], "5s": ["red", "gold"], "P": ["pocchi", "reverse_pocchi"] } },
     { colors: "mpsz", marks: red3, extras: ["梅", "蘭", "菊", "竹", "春", "夏", "秋", "冬"] },
+    { colors: "mpsz", marks: Object.fromEntries(B.tilesets.find(x => x.name === "mpsz" && !x.tiles.some(t => t.mark)).tiles.map(t => [t.kind, ["clear", "clear", "clear"]])) },   // 透明牌：各牌 4 枚のうち 3 枚に印 clear
   ];
   const builtIds = specs.map(o => { const t = NM.tileset.build(o); assert.deepStrictEqual(NM.tileset.validate(t), []); return t.id; });
   assert.deepStrictEqual(builtIds.slice().sort(), B.tilesets.map(t => t.id).sort());
@@ -60,7 +61,7 @@ t("T8-3 同梱牌表の id が Python と一致", () => {
   assert.throws(() => NM.tileset.build({ colors: "" }), /色/);
   assert.throws(() => NM.tileset.build({ colors: "m", exclude: ["5p"] }), /無い/);
   assert.throws(() => NM.tileset.build({ colors: "m", marks: { "5m": ["a", "b", "c", "d", "e"] } }), /4 枚/);
-  assert.strictEqual(B.tilesets.length, 10);
+  assert.strictEqual(B.tilesets.length, 11);
 });
 
 t("T8-4 同梱ルール 46 本の正規形と id が Python と一致", () => {
@@ -107,7 +108,7 @@ t("T8-V 適合性のテストベクタ（tests/vectors/conformance.json。Python
     const head = c.order || c.head;
     assert.deepStrictEqual(order.slice(0, head.length), head);
   }
-  assert.strictEqual(v.tilesets.length, 10);
+  assert.strictEqual(v.tilesets.length, 11);
   for (const c of v.tilesets) {
     const ts = JSON.parse(fs.readFileSync(path.join(root, c.file), "utf8"));
     assert.deepStrictEqual([NM.tileset.computeId(ts), ts.id, ts.name, ts.tiles.length], [c.id, c.id, c.name, c.K]);

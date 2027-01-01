@@ -27,6 +27,7 @@ class TestTilesetNew(unittest.TestCase):
             "m": ["--colors", "m", "--mark", "3m=red", "--mark", "5m=red", "--mark", "7m=red"], "m-nored": ["--colors", "m"], "mps": ["--colors", "mps"],
             "mpsz-pocchi": ["--colors", "mpsz", "--mark", "5m=red,gold", "--mark", "5p=red,gold", "--mark", "5s=red,gold", "--mark", "P=pocchi,reverse_pocchi"],
             "mpsz-e8": ["--colors", "mpsz"] + red3 + ["--extra", "梅,蘭,菊,竹,春,夏,秋,冬"],
+            "mpsz-clear": ["--colors", "mpsz"] + [x for k in TS.full_kinds("mpsz") for x in ("--mark", f"{k}=clear,clear,clear")],      # 透明牌
         }
         want = {k: TS.build(**kw)["id"] for k, kw in TS.bundled_definitions().items()}
         self.assertEqual(set(specs), set(want))

@@ -60,6 +60,8 @@ The shortest example:
 ```bash
 python -m nmahjong ruleset list
 python -m nmahjong ruleset new --from mleague --set 'settlement.uma=[20,10,-10,-20]' --name my-rule --out ./out
+python -m nmahjong ruleset new --from mleague --v2 --set 'game_rules.furiten.riichi="forbidden"' --name my-rule2 --out ./out      # make it in format 2 (a 1.x template is converted first, then the changes are applied)
+python -m nmahjong ruleset convert mleague --out ./out      # convert a 1.x ruleset to format 2
 python -m nmahjong play nm-2p-4-mps --seed demo --out ./out      # one game between bundled players
 python -m nmahjong validate ./out/*.record.json
 python -m nmahjong judge    ./out/*.record.json
@@ -69,6 +71,7 @@ python -m nmahjong mjai     ./out/*.record.json --seat 0
 
 ## Pages (just open them in a browser; no server needed)
 - Ruleset page `tools/rulegen.html`: choose a bundled ruleset as a template → change items → the id and the difference from the template appear at once → download (the file name is `{name}_{id}.ruleset.json`). A ruleset.json of your own can also be loaded and edited
+- Format 2 ruleset page `tools/rulegen2.html`: choose a bundled format 2 ruleset (51 of them) as a template → change the inherited items and the format 2 items (furiten, overlapping calls, penalties, how dora are decided, fees, time, manners) → the result of the check (the error sentences), the id, the id without time, the difference from the template and the settings the game runner does not follow appear at once → download. Each format 2 item shows a description of the item and of the values to choose from. An item that cannot be written in the current ruleset is disabled, with the reason (except the intricate JSON fields such as penalties, time and fees; there, the check reports the error when you write). Intricate values such as penalties and time are written as JSON (with examples that are filled in by a click). While the check fails, the id and the file name are not shown. A format 2 file of your own can also be loaded and edited (convert a 1.x file with `ruleset convert` first)
 - Tileset page `tools/tilesetgen.html`: choose the suits, the number of red tiles, the kinds to remove and the extra tiles, and you get a tileset file and its id. The tileset can then be used in the ruleset page through "牌表を読み込み…" (load a tileset)
 
 Both pages are in Japanese.

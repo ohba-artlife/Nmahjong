@@ -925,23 +925,23 @@
   "rs": "kansai-3p",
   "bot": "simple",
   "seed": "js-kansai-3p-simple",
-  "id": "sha256:fcd1a18bec363df8a9f670a11438a39f5d403f99ddac87ad8e268bb57705ac1d",
-  "rounds": 11,
+  "id": "sha256:aef59cf43a49daf39d0130d176e6830fe772fce0647aa882379d6cc5a6c776d8",
+  "rounds": 13,
   "final": {
    "scores": [
-    -15667,
-    40001,
-    50666
+    -52331,
+    106331,
+    21000
    ],
    "rank": [
     3,
-    2,
-    1
+    1,
+    2
    ],
    "settled": [
-    -45.667,
-    10.001,
-    35.666
+    -82.331,
+    91.331,
+    -9.0
    ]
   },
   "end": "終了：規定の局数"
@@ -950,7 +950,7 @@
   "rs": "kansai-3p",
   "bot": "mix",
   "seed": "js-kansai-3p-mix",
-  "id": "sha256:5d9f803288c15fc0b9a3da17ed6fa5053681987ae2dcb7984ff314da7768737f",
+  "id": "sha256:471b7460aeac101fefef0ae811eda9b35d643ca0d7cedc0b4fd70f537e3fed8e",
   "rounds": 8,
   "final": {
    "scores": [

@@ -230,5 +230,215 @@ async function t(name, fn) { const c = await fn(); n++; console.log("ok", name +
     return `局 ${cases.rounds.length}、点数 ${cases.points.length}、選択 ${cases.choices.length}`;
   });
 
+  // ---- ruleset 2.0（試験データは tools/gen_js_testdata.py の v2_data が作る：testdata/v2.json・games2.jsonl） ----
+  const v2 = JSON.parse(fs.readFileSync(path.join(__dirname, "testdata", "v2.json"), "utf8"));
+  const games2 = fs.readFileSync(path.join(__dirname, "testdata", "games2.jsonl"), "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l));
+  const rule2 = name => v2.rules.find(x => x.rs.name === name).rs;
+  const ts2 = rs => B.tilesets.concat(v2.tilesets).find(x => x.id === rs.tileset.id);
+
+  await t("T14-12 ruleset 2.0 のファイルを読む：対局を動かす形（normalize）と、進行役が従わない設定の知らせが Python と同じ。同梱の 2.0 の 51 本と、花牌入りの三人打ち", () => {
+    assert.strictEqual(v2.rules.length, 52);
+    for (const c of v2.rules.concat(v2.unsupported)) {
+      assert.ok(c.rs.version === "2" || c.rs.version.startsWith("2."));
+      same(G.normalize(JSON.parse(JSON.stringify(c.rs))), c.norm, c.rs.name);
+      assert.deepStrictEqual(G.dealer.unsupported(c.rs), c.unsupported, c.rs.name);
+      assert.deepStrictEqual(G.dealer.unsupported(G.normalize(c.rs)), c.unsupported, c.rs.name + "（対局を動かす形）");      // 対局を動かす形を渡しても、同じ知らせ
+    }
+    assert.deepStrictEqual(G.dealer.defaultAction({}, [{ type: "tsumo" }, { type: "nuki", tile: 92 }], "A"), { type: "nuki", tile: 92 });
+    let mustNuki = 0;                                 // 抜く牌を捨てられないルールにすると、抜かずに打牌した記録は、記録係の照合がエラーにする
+    for (const d of games2) {
+      const nk = (d.rso.game_rules.nuki || {});
+      if (!nk.enabled || nk.forbid_keep) continue;
+      const s = JSON.parse(JSON.stringify(d.rso)); s.game_rules.nuki.forbid_keep = true;
+      assert.throws(() => G.recorder.replayRecord(d.rec, s, d.tso, Object.fromEntries(d.walls.map(w => [w.id, w]))), /抜ける手番では、抜くか和了るしかない/, d.scenario || "");
+      mustNuki += 1;
+    }
+    assert.ok(mustNuki >= 1);
+    const half = JSON.parse(JSON.stringify(rule2("zoo-3p-2"))); half.game_rules.scoring.honba = { ron: 1000 };      // 内訳の片方が無い（不明）：進められないと知らせる
+    assert.deepStrictEqual(G.dealer.unsupported(half), ["scoring.honba：1 本場の内訳の片方が書かれていない（不明）。進行役は進められない"]);
+    assert.deepStrictEqual(G.dealer.unsupported(G.normalize(half)), G.dealer.unsupported(half));
+    assert.ok(!("honba_points" in G.normalize(rule2("zoo-3p-2")).game_rules.scoring) && G.normalize(rule2("kenko-2")).game_rules.scoring.honba_points === 300);      // 内訳のあるルールは、honba_points を出さない      // 見送れない手番の既定は、抜く（勝手に和了らない）
+    const hana = G.normalize(rule2("zoo-3p-hana"));
+    assert.deepStrictEqual([hana.id, hana.wall_rules.kan_shrink, hana.game_rules.scoring.honba, hana.game_rules.scoring.fixed_fu, hana.game_rules.flow.riichi.furiten_riichi],
+      [rule2("zoo-3p-hana").id, 2, { ron: 1000, tsumo_each: 1000 }, 30, false]);
+    const bad = v2.unsupported.filter(c => c.unsupported.length);
+    assert.ok(bad.length >= 10);
+    for (const c of v2.rules) if (c.rs.name !== "akagi") assert.deepStrictEqual(c.unsupported, [], c.rs.name);      // 同梱の 2.0 のルールは、見える牌を使う akagi のほかは、全部従える
+    assert.strictEqual(v2.rules.find(c => c.rs.name === "akagi").unsupported.length, 1);
+    for (const word of ["open_only", "timing.game.then", "extensions.org.example.must", "dora.spread", "claims", "visible"]) assert.ok(bad.some(c => c.unsupported.some(x => x.includes(word))), word);
+    assert.ok(!bad.some(c => c.unsupported.some(x => x.includes("org.example.may"))));
+    // 対局を動かす形をもう一度渡すと、そのまま返る。マナーは v2 に入る。version が "2" でない 2.x はエラー
+    const withManners = v2.unsupported.find(c => "manners" in c.rs);
+    same(G.normalize(withManners.rs).v2.manners, withManners.rs.manners);
+    for (const c of v2.rules.slice(0, 5).concat([withManners])) same(G.normalize(JSON.parse(JSON.stringify(c.norm))), c.norm, c.rs.name);
+    assert.throws(() => G.normalize(Object.assign({}, rule2("zoo-3p-hana"), { version: "2.0" })), G.ValidationError);
+    assert.throws(() => new G.dealer.Dealer(bad[0].rs, ts2(bad[0].rs), {}), /まだ従えない設定/);
+    new G.dealer.Dealer(bad[0].rs, ts2(bad[0].rs), { allowUnsupported: true });
+    // 1.x のファイルは、今までどおり（2.0 で足した項目は付かない）
+    const old = G.normalize(find("tenhou-4p-hanchan-red")[0]);
+    assert.ok(!("v2" in old) && !("fixed_fu" in old.game_rules.scoring) && !("common_winds" in old.game_rules.yaku));
+    return `ルール ${v2.rules.length}、設定を足したルール ${v2.unsupported.length}（知らせあり ${bad.length}）`;
+  });
+
+  await t("T14-13 2.0 で足した項目：固定の符（scoring.fixed_fu）の点数と、4 枚使いの七対子の和了形・待ち・聴牌が Python と同じ", () => {
+    for (const c of v2.cases.points) {
+      assert.strictEqual(G.scoring.basePoints(c.args[0], c.args[1], c.args[2], c.sc), c.base, JSON.stringify(c.args));
+      same(G.scoring.totalPoints(c.args[0], c.args[1], c.args[2], c.args[3], c.args[4], 3, c.sc), c.want, JSON.stringify(c.args));
+    }
+    const ts = find("tenhou-4p-hanchan-red")[1];
+    const last = {};
+    ts.tiles.forEach((x, i) => { (last[x.kind] = last[x.kind] || []).push(i); });
+    for (const c of v2.cases.waits) {
+      assert.deepStrictEqual([...G.observe.waits(ts, c.hand, 0, 13, c.four)].sort(), c.waits);
+      assert.deepStrictEqual([...G.observe.tenpaiWaits(ts, c.hand, 0, 13, c.four)].sort(), c.tenpai_waits);
+      for (const [k, want] of Object.entries(c.complete)) assert.strictEqual(G.observe.isComplete(ts, c.hand.concat([last[k][3]]), 0, 13, c.four), want, k);
+    }
+    assert.ok(v2.cases.waits.some(c => c.four && c.waits.length) && v2.cases.waits.some(c => !c.four && !c.waits.length));
+    // 打てる手：カンで山が減るルール（kan_shrink）と最後のツモでの抜き。残りの枚数・カンの数・抜いた数ごと
+    const hts = v2.tilesets[0];
+    for (const c of v2.cases.legal.grid) same(G.observe.legalActions(v2.cases.legal.rules[c.rs], hts, c.obs, c.obs.phase), c.legal, `${c.rs} ${c.obs.phase} 残り ${c.obs.remaining} カン ${c.obs.kans} 抜き ${c.obs.nuki[0].length}`);
+    // 役と符：常に役牌の風牌（yaku.common_winds）の雀頭の符と、刻子の役
+    // （2 種類とも刻子なら 2 翻）。花牌のポン・カンのある和了と、固定の符が結果の fu に入ること。完全先付け＋4 枚使いの七対子
+    let nj = 0;
+    for (const jc of v2.cases.judge) for (const c of jc.cases) { same(G.judge.judge(jc.rules[c.rs], jc.tso, c.ctx), c.res, `${c.rs} ${JSON.stringify(c.ctx.hand)} ${c.ctx.seat_wind}`); nj++; }
+    const all = v2.cases.judge.flatMap(jc => jc.cases);
+    assert.ok(all.some(c => c.rs === "common" && c.res.ok && c.res.yaku.some(y => y.name === "yakuhai_common" && y.han === 2)));
+    assert.ok(all.some(c => c.rs === "hana" && c.res.ok && c.res.fu === 30 && c.ctx.melds.length));
+    assert.ok(all.some(c => c.rs === "no-chiitoi" && !c.res.ok && c.res.reason.includes("完全先付け")));
+    // 槍槓：4 枚使いの七対子の待ち
+    for (const c of v2.cases.rob) assert.strictEqual(G.observe.canRob(G.normalize(c.rs), hts, c.obs, c.kind, c.tile), c.want, `${c.kind} ${c.tile}`);
+    return `点数 ${v2.cases.points.length}、待ち ${v2.cases.waits.length}、打てる手 ${v2.cases.legal.grid.length}、役と符 ${nj}、槍槓 ${v2.cases.rob.length}`;
+  });
+
+  await t("T14-14 2.0 のルールで Python の進行役が打った対局：検証の注意・局面・合法手・実際の行動・和了の状況・役と符・記録係・進め直し・評価が Python と同じ", async () => {
+    let points = 0, wins = 0, rounds = 0;
+    for (const d of games2) {
+      const w = wm(d), tag = d.scenario || d.rs;
+      same(G.record.validate(d.rec, d.rso, d.tso, w), d.warns, tag);
+      for (const [ri, at, seat, ph, obs, legal, actual] of d.legal) {
+        same(G.observe.observe(d.rec, ri, at, seat, d.rso, d.tso, w), obs, `${tag} r${ri} at${at} s${seat}`);
+        same(G.observe.legalActions(d.rso, d.tso, obs, ph), legal, `${tag} r${ri} at${at} s${seat} ${ph}`);
+        same(G.observe.actualAction(d.rec, ri, at, seat, ph), actual);
+        points++;
+      }
+      for (const [ri, at, ctx, res] of d.judged) {
+        same(G.judge.winContext(d.rec, ri, at, d.rso, d.tso, w), ctx, `${tag} r${ri}`);
+        same(G.judge.judge(d.rso, d.tso, ctx), res, `${tag} r${ri}`);
+        assert.strictEqual(G.judge.sameAsRecorded(res, d.rec.rounds[ri].result.wins.find(x => x.who === ctx.who), false), null);
+        wins++;
+      }
+      assert.strictEqual(G.recorder.replayRecord(d.rec, d.rso, d.tso, w).rec.id, d.rec.id, tag);
+      for (const through of [false, true]) {
+        const dl = await G.dealer.replayWithDealer(d.rec, d.rso, d.tso, w, through);
+        assert.strictEqual(G.dealer.differences(dl.rc.rec, d.rec, false), null, tag);
+      }
+      assert.strictEqual(G.evaluate.annotate(d.rec, d.rso, d.tso, w).id, d.ann, tag);
+      rounds += d.rec.rounds.length;
+    }
+    // 山を組んだ局で踏む設定：4 枚使いの七対子、最後のツモでの抜き（嶺上開花でなく海底）、抜きで消えないダブル立直・一発、表示牌そのものがドラ、常に役牌の風牌
+    const yakuOf = name => games2.find(d => d.scenario === name).rec.rounds[0].result.wins[0].yaku.map(y => y.name);
+    assert.ok(yakuOf("v2-chiitoi4").includes("chiitoitsu"));
+    assert.ok(yakuOf("v2-last-nuki").includes("haitei") && !yakuOf("v2-last-nuki").includes("rinshan"));
+    for (const y of ["double_riichi", "ippatsu", "dora", "nuki_dora"]) assert.ok(yakuOf("v2-nuki-double-riichi").includes(y), y);
+    assert.ok(yakuOf("v2-common-wind").includes("yakuhai_common"));
+    assert.ok(yakuOf("v2-nuki-chiihou").includes("chiihou"));
+    // 記録の牌山の照合（X5）：カンで山が減る枚数を大きくしたルールで検証すると、Python と同じ所で「山を引き切っている」になる
+    for (const c of v2.wall_checks) {
+      const d = games2[c.game];
+      let msg = "";
+      try { G.record.validate(d.rec, c.rs, d.tso, wm(d)); } catch (e) { msg = e.message; }
+      assert.deepStrictEqual(msg.split("; ").filter(x => x.includes("X5") || x.includes("消費枚数")), c.errors);
+    }
+    assert.ok(v2.wall_checks.length >= 1 && v2.wall_checks[0].errors.length >= 1);
+    assert.ok(v2.rounds.some(c => c.name === "v2-four-winds-after-nuki" && JSON.stringify(c.info).includes("four_winds")));
+    // 2 本場から始めた局（1 本場の内訳 scoring.honba：包のロン、流し満貫）：同じ判断で進めて、同じ結果・同じ点数
+    for (const c of v2.rounds) {
+      const answers = c.answers.slice();
+      const d = new G.dealer.Dealer(c.rso, ts2(c.rso), { decide: () => answers.shift() });
+      const [result, info] = await d.playRound(JSON.parse(JSON.stringify(c.state)), c.wall);
+      assert.strictEqual(answers.length, 0, c.name);
+      same(result, c.result, c.name);
+      same(info, c.info, c.name);
+      const [nxt, why] = d.nextState(c.state, result, info);
+      same([nxt, why === undefined ? null : why], [c.next, c.why], c.name);
+    }
+    return `対局 ${games2.length}（山を組んだもの ${games2.filter(d => d.scenario).length}）、局 ${rounds}、和了 ${wins}、判断点 ${points}、山を組んだ 1 局 ${v2.rounds.length}、牌山の照合 ${v2.wall_checks.length}`;
+  });
+
+  await t("T14-15 2.0 のルールで進行役＋同梱の打ち手：Python の進行役と同じ種で同じ対局（同じ id）。全員に同時に聞いても同じ", async () => {
+    const eager = { hora: 1.0, reach: 1.0, nukidora: 1.0, ankan: 1.0, kakan: 1.0, daiminkan: 1.0 };
+    const kanner = { hora: 0.2, reach: 0.5, nukidora: 1.0, ankan: 1.0, kakan: 1.0, daiminkan: 1.0, pon: 0.6 };
+    let pending = 0, most = 0;       // 捨て牌への反応を、同時に何人に聞いているか
+    const play = async (c, simultaneous, slow) => {
+      const rs = rule2(c.rs), ts = ts2(rs);
+      const players = {};
+      for (let s = 0; s < rs.players; s++) {
+        const seed = `${c.seed}/seat${s}`;
+        const p = c.bot === "caller" ? G.dealer.bots.caller(ts, seed) : c.bot === "eager" ? G.dealer.bots.caller(ts, seed, eager)
+          : c.bot === "kanner" ? G.dealer.bots.caller(ts, seed, kanner, true) : c.bot === "collector" ? G.dealer.bots.collector(ts, seed) : G.dealer.bots.simple(ts);
+        players[s] = !slow ? p : msg => new Promise(res => {      // あとの席ほど先に答える
+          if (msg.phase === "C") most = Math.max(most, ++pending);
+          setTimeout(() => { if (msg.phase === "C") pending--; res(p(msg)); }, (rs.players - s) % 3);
+        });
+      }
+      const d = new G.dealer.Dealer(rs, ts, { players, simultaneous });
+      const rec = await d.play(k => NM.wall.build(ts, `${c.seed}-${k}`));
+      return [rec, d];
+    };
+    let sim = 0;
+    for (const c of v2.selfplay) {
+      const simultaneous = c.seed.endsWith("-1");          // 試験データを作る側（Python）も、この種の対局は全員に同時に聞いている
+      const [rec, d] = await play(c, simultaneous, false);
+      assert.strictEqual(rec.id, c.id, `${c.rs} ${c.bot}`);
+      assert.strictEqual(d.log[d.log.length - 1], c.end);
+      assert.deepStrictEqual(G.record.validate(rec, rule2(c.rs), ts2(rule2(c.rs)), d.walls), []);
+      if (simultaneous) sim++;
+    }
+    // 同時に聞く：答えが返る順が席の順と違っても、1 人ずつ聞いた時と同じ対局になる。聞かれる回数も同じ
+    const c0 = v2.selfplay.find(c => c.rs === "tenhou-4p-hanchan-red");
+    const [a, da] = await play(c0, false, true);
+    assert.strictEqual(most, 1);                         // 1 人ずつ聞く：前の席が答えるまで、次の席に聞かない
+    const [b, db] = await play(c0, true, true);
+    assert.ok(most >= 2);                                // 同時に聞く：答えを待たずに、反応できる全員に聞いている
+    assert.deepStrictEqual([b.id, db.requests], [a.id, da.requests]);
+    assert.strictEqual(a.id, c0.id);
+    return `対局 ${v2.selfplay.length}（うち同時に聞いたもの ${sim}）`;
+  });
+
+  await t("T16 全員に同時に聞く時：ロンが出たら、ポンしかできない人の答えを待たない。ロンできる人は待つ。取り分ける牌山で負の位置は断る（Issue #6・#10）", async () => {
+    const rs = rule2("tenhou-4p-hanchan-red"), ts = ts2(rs);
+    const cancelled = [];
+    const players = {}; for (let s = 0; s < 4; s++) { players[s] = async () => ({ type: "pass" }); players[s].cancel = info => cancelled.push([s, info.phase, info.at]); }
+    const d = new G.dealer.Dealer(rs, ts, { players, simultaneous: true });
+    d._rnd = () => ({ index: 0 });
+    const PON = { type: "pon", tiles: [1, 2] }, RON = { type: "ron" }, PASS = { type: "pass" };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (legal, answer) => {
+      d.legal = s => [{}, legal[s]]; d._request = s => answer(s);
+      const t0 = Date.now(); const out = await d._askReactions(0, 7); return [out, Date.now() - t0];
+    };
+    let release; const hold = new Promise(r => { release = r; });
+    let [out, dt] = await run({ 1: [PON, PASS], 2: [RON, PASS], 3: [RON, PASS] }, async s => { if (s === 1) { await hold; return PON; } if (s === 3) await sleep(150); return RON; });
+    assert.deepStrictEqual(out, [[2, RON], [3, RON]]); assert.ok(dt >= 140 && dt < 3000, String(dt));      // 席 1（ポンだけ）を待たない。席 3（ロンできる）は待つ
+    assert.deepStrictEqual(cancelled, [[1, "C", 7]]);      // 待たなかった席に、問いが無効になったと知らせる
+    release();
+    [out, dt] = await run({ 1: [PON, PASS], 2: [RON, PASS], 3: [PASS] }, async s => { if (s === 1) { await sleep(150); return PON; } return PASS; });
+    assert.deepStrictEqual(out, [[1, PON]]); assert.ok(dt >= 140);      // ロンが出ていなければ、全員を待つ
+    [out, dt] = await run({ 1: [RON, PASS], 2: [RON, PASS], 3: [PON, PASS] }, async s => { if (s === 1) return RON; if (s === 2) { await sleep(150); return PASS; } await sleep(20); return PON; });
+    assert.deepStrictEqual(out.filter(x => x[1].type === "ron"), [[1, RON]]); assert.ok(dt >= 140);      // もう 1 人のロンできる人の見送りは、待つ
+    await assert.rejects(run({ 1: [PON, PASS], 2: [RON, PASS], 3: [PASS] }, async s => { if (s === 2) throw new RangeError("x"); return PASS; }), RangeError);
+    delete players[1].cancel; cancelled.length = 0;      // 知らせ（cancel）を受け取れない打ち手は、ロンが出ても待つ
+    [out, dt] = await run({ 1: [PON, PASS], 2: [RON, PASS], 3: [PASS] }, async s => { if (s === 1) { await sleep(150); return PON; } return RON; });
+    assert.deepStrictEqual(out, [[1, PON], [2, RON]]); assert.ok(dt >= 140); assert.deepStrictEqual(cancelled, []);
+    assert.throws(() => NM.ruleset.validate(Object.assign(JSON.parse(JSON.stringify(B.rulesets.find(r => r.name === "tenhou-3p"))), { id: undefined, wall_rules: { deal: "N_each_then_1_to_dealer", dead_wall: 10, dora_indicator: [0], ura_indicator: [1], rinshan: [8, 9, 6, 7, 4, 5, 2, 3], rinshan_reserved: true, kan_dora: [-2, -4, -6, -8], kan_ura: [-1, -3, -5, -7] } })), /負の位置は書けない/);
+    // 取り分ける牌山（rinshan_reserved）で、カンドラの位置が負：1.x のルールは対局を始めない。2.0 は kan_shrink があれば始める
+    const b3 = B.rulesets.find(r => r.name === "tenhou-3p"), t3 = B.tilesets.find(x => x.id === b3.tileset.id);
+    const bad = JSON.parse(JSON.stringify(b3)); delete bad.id;
+    Object.assign(bad.wall_rules, { dead_wall: 10, dora_indicator: [0], ura_indicator: [1], rinshan: [8, 9, 6, 7, 4, 5, 2, 3], rinshan_reserved: true, kan_dora: [-2, -4, -6, -8], kan_ura: [-1, -3, -5, -7] });
+    assert.throws(() => new G.recorder.Recorder(bad, t3), /rinshan_reserved: true のとき、kan_dora・kan_ura に負の位置は書けない/);
+    new G.recorder.Recorder(b3, t3);
+    return "ok";
+  });
+
   console.log(`${n} tests OK`);
 })().catch(e => { console.error(e); process.exit(1); });

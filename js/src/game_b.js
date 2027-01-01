@@ -148,12 +148,14 @@
     for (const m of melds) allKinds = allKinds.concat(m.tiles.map(kind));
     const nk = g.nuki || {};
     const nukiKinds = nk.enabled ? (nk.tiles || []) : [];
+    const commonWinds = (g.yaku || {}).common_winds || [];       // 2.0：常に役牌として扱う風牌
+    const isCommon = p => p !== seat && p !== rnd && ((nukiKinds.includes(p) && nk.as_yakuhai === "common") || commonWinds.includes(p));
     const pairYakuhai = p => {
       let n = 0;
       if (DRAGONS.includes(p)) n++;
       if (p === seat) n++;
       if (p === rnd) n++;
-      if (nukiKinds.includes(p) && nk.as_yakuhai === "common" && p !== seat && p !== rnd) n++;
+      if (isCommon(p)) n++;
       return n;
     };
     const situ = situational(g, ctx, menzen);
@@ -195,7 +197,8 @@
       for (const [wait, wj] of waitsList) {
         const sets = csets.map(([t, k], j) => ({ t, k, open: t === "pon" && wait === "shanpon" && wj === j && !tsumo }));
         for (const m of melds) {
-          const ks = m.tiles.map(kind).sort((a, b) => KIND_INDEX[a] - KIND_INDEX[b]);
+          const at = k => (k in KIND_INDEX ? KIND_INDEX[k] : KIND_ORDER.length);      // エクストラの牌（数牌・字牌の並びに無い）の面子でも止まらない
+          const ks = m.tiles.map(kind).sort((a, b) => at(a) - at(b));
           if (m.kind === "chi") sets.push({ t: "chi", k: ks[0], open: true });
           else if (m.kind === "pon") sets.push({ t: "pon", k: ks[0], open: true });
           else sets.push({ t: "kan", k: ks[0], open: m.kind !== "ankan" });
@@ -207,10 +210,12 @@
         const pinfuShape = chis.length === sets.length && sets.length >= 1 && pyk === 0 && wait === "ryanmen";
         const pinfu = pinfuShape && menzen && (!tsumo || fuRule.menzen_tsumo_pinfu);
         if (pinfu) names.add("pinfu");
+        let commonN = 0;                                           // 常に役牌の風牌の刻子・槓子の数（1 組ごとに 1 翻）
         for (const s of trips) {
           if (DRAGONS.includes(s.k)) names.add(DRAGON_YAKU[s.k]);
           if (s.k === seat) names.add("yakuhai_seat");
           if (s.k === rnd) names.add("yakuhai_round");
+          if (isCommon(s.k)) { commonN += 1; names.add("yakuhai_common"); }         // 常に役牌の風牌（nuki.as_yakuhai＝common の抜く牌、2.0 の yaku.common_winds）：刻子・槓子に 1 翻
         }
         const tw = trips.filter(s => WINDS.includes(s.k)), td = trips.filter(s => DRAGONS.includes(s.k));
         if (td.length === 3) names.add("daisangen");
@@ -273,7 +278,7 @@
         else if (menzen) fu += 10;
         if (!menzen && fu === 20) fu = fuRule.open_pinfu_fu;
         fu = Math.floor((fu + 9) / 10) * 10;
-        out.push({ names, fu, form: "standard", wait });
+        out.push({ names, fu, form: "standard", wait, commonN });
       }
     }
     return out;
@@ -314,7 +319,7 @@
     if (ymNames.length && !sc.limits.stack_with_normal) {
       return { ok: true, yaku: ymNames.map(n => ({ name: n, yakuman: got[n][1] })), fu, han: 0, yakuman: ymSum, wait: cand.wait, form: cand.form };
     }
-    const yaku = Object.keys(got).filter(n => got[n][0] === "han").sort((a, b) => yakuOrder(a) - yakuOrder(b)).map(n => ({ name: n, han: got[n][1] }));
+    const yaku = Object.keys(got).filter(n => got[n][0] === "han").sort((a, b) => yakuOrder(a) - yakuOrder(b)).map(n => ({ name: n, han: got[n][1] * (n === "yakuhai_common" ? Math.max(1, cand.commonN === undefined ? 1 : cand.commonN) : 1) }));
     let yakuHan = sum(yaku.map(y => y.han));
     const allTiles = hand.concat(...melds.map(m => m.tiles));
     let markDora = 0, markYaku = 0, reverse = false;
@@ -346,7 +351,8 @@
           n += Math.max(...Object.values(c)) * v;
           return;
         }
-        const nk2 = doraNext(ts, kind(ind));
+        let nk2 = doraNext(ts, kind(ind));
+        if (nk2 === null && (g.dora || {}).no_next === "self") nk2 = kind(ind);      // 2.0：次の牌が無い牌種（エクストラの牌）が表示牌の時、その牌種そのものがドラ
         n += countTiles.filter(k => k === nk2).length * v;
       });
       return n;
@@ -356,11 +362,20 @@
     if (d.ura && (ctx.riichi || ctx.double_riichi || ctx.open_riichi)) { const n = count(ctx.ura_indicators, "ura", "kan_ura", true); if (n) extra.push({ name: "ura_dora", han: n }); }
     if (markDora) extra.push({ name: "aka_dora", han: markDora });
     const nkr = g.nuki || {};
-    if (nkr.enabled && nuki.length) extra.push({ name: "nuki_dora", han: nuki.length * (nkr.value === undefined ? 1 : nkr.value) });
+    if (nkr.enabled) {
+      let nukiN = nuki.length;
+      const dih = nkr.dora_in_hand || "none";       // 2.0：抜かずに持っている抜く牌を、抜きドラに数えるか（none／hand／all）
+      if (dih !== "none") {
+        const kk = nkr.tiles || [];
+        nukiN += hand.filter(t => kk.includes(kind(t))).length;
+        for (const m of melds) if (dih === "all" || m.kind === "ankan") nukiN += m.tiles.filter(t => kk.includes(kind(t))).length;
+      }
+      if (nukiN) extra.push({ name: "nuki_dora", han: nukiN * (nkr.value === undefined ? 1 : nkr.value) });
+    }
     if (markYaku) yaku.push({ name: "mark_yaku", han: markYaku });
     const outYaku = ymNames.map(n => ({ name: n, yakuman: got[n][1] })).concat(yaku, extra);
     const res = { ok: true, yaku: outYaku, fu, han: sum(outYaku.map(y => y.han || 0)), wait: cand.wait, form: cand.form };
-    if (!sc.fu.enabled) res.fu = 20;
+    if (!sc.fu.enabled) res.fu = sc.fixed_fu === undefined ? 20 : sc.fixed_fu;   // 符を数えないルール：記録には固定の符を書く（1.x は 20。2.0 は scoring.fixed_fu）
     if (ymNames.length) res.yakuman = ymSum;
     if (reverse) res.reverse = true;
     return res;
@@ -417,7 +432,7 @@
     ts.tiles.forEach((t, i) => { (byKind[t.kind] = byKind[t.kind] || []).push(i); });
     const used = new Set(rest.concat(...melds.map(m => m.tiles)));
     const bad = [];
-    const ws = [...waits(ts, rest, melds.length, N)].sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
+    const ws = [...waits(ts, rest, melds.length, N, fourOf(normalize(rs)))].sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
     for (const k of ws) {
       const cands = byKind[k] || [];
       let tid = cands.find(t => !used.has(t) && (ts.tiles[t].mark === undefined || ts.tiles[t].mark === null));
@@ -462,8 +477,14 @@
     const remaining = remainingOf(norm, ts.tiles.length, st);
     let lastDraw = null;
     for (let i = before.length - 1; i >= 0; i--) if (before[i].t === "draw" && before[i].who === who) { lastDraw = before[i]; break; }
-    const rinshan = tsumo && Boolean(lastDraw && lastDraw.rinshan);
-    const isCall = x => x.t === "chi" || x.t === "pon" || x.t === "kan" || x.t === "nuki";
+    let rinshan = tsumo && Boolean(lastDraw && lastDraw.rinshan);
+    const nkr = g.nuki || {};
+    const nukiBreaks = nkr.breaks_first_turn !== false;         // 2.0：false のルールでは、抜きは一発・ダブル立直・天和などを消さない
+    const isCall = x => x.t === "chi" || x.t === "pon" || x.t === "kan" || (nukiBreaks && x.t === "nuki");
+    if (rinshan && nkr.rinshan_yaku === false) {                // 2.0：抜きの補充の牌での和了に、嶺上開花を付けない（最後の牌なら海底）
+      const iLd = before.lastIndexOf(lastDraw);
+      if (iLd > 0 && before[iLd - 1].t === "nuki") rinshan = false;
+    }
     let riichi = false, dbl = false, ippatsu = false, openR = false;
     const ri = before.findIndex(x => x.t === "riichi" && x.who === who);
     if (ri >= 0 && st.riichi[who]) {
@@ -484,10 +505,11 @@
       else if (fi < ri) dealIn = orr.exempt_prior_riichi === false;
       else dealIn = orr.chaser_pays !== false;
     }
-    const calls = before.some(isCall);
+    const calls = before.some(isCall);      // 抜きも鳴きと同じ扱い（一発・ダブル立直・天和などが消える）。breaks_first_turn＝false なら数えない
     const ownDiscards = before.some(x => x.t === "discard" && x.who === who);
     const anyDiscards = before.some(x => x.t === "discard");
-    const ownDraws = before.filter(x => x.t === "draw" && x.who === who).length;
+    let ownDraws = before.filter(x => x.t === "draw" && x.who === who).length;
+    if (!nukiBreaks) ownDraws -= before.filter(x => x.t === "nuki" && x.who === who).length;      // 抜きの補充は、ツモに数えない
     const ctx = {
       who, from: frm, tile, tsumo, hand,
       melds: st.melds[who].map(m => ({ kind: m.kind, tiles: m.tiles.slice() })),

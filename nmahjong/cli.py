@@ -441,10 +441,26 @@ def _parse_value(v: str):
 
 def cmd_ruleset(a):
     if a.sub == "list":
-        for rs in R.bundled():
+        from . import ruleset2 as R2
+        for rs in list(R.bundled()) + (list(R2.bundled2()) if getattr(a, "v2", False) else []):
             unk = len(rs.get("unknown", []))
             note = (rs.get("meta") or {}).get("note", "")
-            print(f"{rs['name']:24s} M={rs['players']} N={rs['hand_size']:2d} {rs['tileset']['name']:9s} 欠落{unk:2d} {rs['id'][:19]}… {note[:60]}")
+            ver = ("2   " if R._is_v2(rs) else "1.x ") if getattr(a, "v2", False) else ""      # 形式の列は --v2 の時だけ（付けない時の出力は、今までと同じ）
+            print(f"{rs['name']:24s} {ver}M={rs['players']} N={rs['hand_size']:2d} {rs['tileset']['name']:9s} 欠落{unk:2d} {rs['id'][:19]}… {note[:60]}")
+        return 0
+    if a.sub == "convert":
+        from . import ruleset2 as R2
+        try:
+            src = _ruleset_arg(a.name, a.search)
+            if R._is_v2(src):
+                print("NG 既に形式 2 のルール（変換は要らない）", file=sys.stderr); return 1
+            rs = R2.convert(src)
+        except Exception as e:
+            print(f"NG {e}", file=sys.stderr); return 1
+        if a.out:
+            print(files.save(rs, a.out, R.filename(rs)))
+        else:
+            sys.stdout.write(files.dumps(rs))
         return 0
     if a.sub == "show":
         rs = R.find(name=a.name.partition("@")[0], id=a.name.partition("@")[2] or None, search_dirs=a.search)
@@ -477,6 +493,44 @@ def cmd_ruleset(a):
             if sets["wall_rules"] is None:
                 sets["wall_rules"] = {"deal": "N_each_then_1_to_dealer", "dead_wall": 14, "dora_indicator": [8], "ura_indicator": [9],
                                       "kan_dora": [6, 4, 2, 0], "kan_ura": [7, 5, 3, 1], "rinshan": [12, 13, 10, 11], "break": {"by": "dice"}}
+        if a.v2 or (base is not None and R._is_v2(base)):
+            # 形式 2 で作る：雛形が 1.x なら変換してから、差分を当てる。雛形が無ければ、既定値だけの 1.x を作って変換する
+            from . import ruleset2 as R2
+            try:
+                from_name = base.get("name") if base is not None else None
+                if base is None:
+                    core = {k: sets.pop(k) for k in ("tileset", "players", "hand_size", "length", "winds", "wall_rules") if k in sets}
+                    base = R.new_from(None, a.name, core); base.pop("unknown", None); base["id"] = R.compute_id(base)
+                if not R._is_v2(base):
+                    base = R2.convert(base)
+                keep_unknown = "unknown" in sets
+                if not keep_unknown:
+                    base = dict(base); base.pop("unknown", None)       # 新しく作ったものは「不明」を引き継がない（--set unknown=[…] で書ける）
+                for pth, v in sets.items():                     # null（その項目を書かない）は、今ある項目にだけ使える（打ち間違いを黙って通さない）
+                    if v is None and not R._path_exists(base, pth):
+                        print(f"NG --set {pth}=null：その項目は、雛形に書かれていない", file=sys.stderr); return 1
+                    if v is None:                               # 並びの要素は、null では消せない（黙って何もしない、をしない）
+                        par = base
+                        for q in pth.split(".")[:-1]:
+                            par = par.get(q) if isinstance(par, dict) else (par[int(q)] if isinstance(par, list) and q.isdigit() and int(q) < len(par) else None)
+                        if not isinstance(par, dict):
+                            print(f"NG --set {pth}=null：並びの要素は null で消せない（並びの全体を --set で書く）", file=sys.stderr); return 1
+                rs = R.new_from(base, a.name, sets)
+                meta = dict(rs.get("meta") or {})               # --set meta.note=… などは残す。出典（source）は、--set で書いていない時だけ入れる
+                if not any(k == "meta" or k == "meta.source" for k in sets):
+                    meta["source"] = f"nmahjong ruleset new --from {from_name}" if from_name else "nmahjong ruleset new"
+                rs["meta"] = meta
+                rs = R.finalize(rs)
+                _, warns = R.validate(rs, search_dirs=a.search)
+            except Exception as e:
+                print(f"NG {e}", file=sys.stderr); return 1
+            if a.out:
+                print(files.save(rs, a.out, R.filename(rs)))
+            else:
+                sys.stdout.write(files.dumps(rs))
+            for w in warns:
+                print("警告: " + w, file=sys.stderr)
+            return 0
         rs = R.new_from(base, a.name, sets)
         rs.pop("unknown", None)   # 新しく作ったものは「不明」を引き継がない
         rs["id"] = R.compute_id(rs)
@@ -588,9 +642,10 @@ def main(argv=None):
     ts_exp.add_argument("--out", required=True)
     t.set_defaults(fn=cmd_tileset)
 
-    r = sp.add_parser("ruleset", help="ルール：list / show / new / diff / validate")
+    r = sp.add_parser("ruleset", help="ルール：list / show / new / diff / validate / convert")
     rsub = r.add_subparsers(dest="sub", required=True)
-    rsub.add_parser("list")
+    r_list = rsub.add_parser("list"); r_list.add_argument("--v2", action="store_true", help="形式 2 の同梱ルールも並べる")
+    r_conv = rsub.add_parser("convert", help="1.x のルールを形式 2 に変換する"); r_conv.add_argument("name", help="name / name@id / ファイル"); r_conv.add_argument("--out")
     r_show = rsub.add_parser("show"); r_show.add_argument("name")
     r_val = rsub.add_parser("validate"); r_val.add_argument("files", nargs="+")
     r_diff = rsub.add_parser("diff"); r_diff.add_argument("a"); r_diff.add_argument("b")
@@ -600,6 +655,7 @@ def main(argv=None):
     r_new.add_argument("--set", action="append", help="path=value（JSON）")
     r_new.add_argument("--tileset", help="牌表（--from が無いとき必須）")
     r_new.add_argument("--out")
+    r_new.add_argument("--v2", action="store_true", help="形式 2 で作る（雛形が 1.x なら変換してから差分を当てる。雛形が形式 2 なら付けなくてよい）。値が null の --set は、その項目を書かない")
     r.set_defaults(fn=cmd_ruleset)
 
     im = sp.add_parser("import", help="取り込み：import tenhou FILE… [--out DIR]")

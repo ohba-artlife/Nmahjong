@@ -107,6 +107,8 @@ How tenpai is counted: when the only waiting tiles are tiles of which the player
 
 Things not decided by the text and set as conventions: agari-yame for a first place with exactly 30000 points (stops); the moment of a four-kans draw (when the discard after the fourth kan passes).
 
+How reactions to a discard are asked: by default the seats are asked one after another, from the seat after the discarder (the next seat is not asked until the one before has answered). When people play, give `Dealer(…, simultaneous=True)`: every seat that can react is asked at the same time. The runner waits for all the answers. But once a ron has come, for the seats that can only pon, kan or chi and whose player has `cancel(info)`, it does not wait for the answer and tells the player with `cancel` that the question is no longer valid (`info` is `{"seat", "round", "at", "phase"}`; an answer that arrives later is thrown away without being looked at). The seats that can ron are waited for (because of double ron). A player without `cancel` (such as `ProcessPlayer`, a player in a separate program) is always waited for (a late answer to the old question would be taken for the answer to the next one). A function player gets it with `FunctionPlayer(function, cancel=a function that receives the notice)`. The rule that decides whose action goes through (ron > pon and kan > chi) is the same for both ways of asking. To change the way of asking, replace `_ask_reactions(seat, at)`.
+
 ## 4. Settings it cannot follow yet
 
 `dealer.unsupported(rs)` returns the list. A ruleset that has any of them is not started unless `allow_unsupported=True` is given (`--allow-unsupported` for the command). With it, the game is run with the substitute treatment written below.
@@ -116,10 +118,9 @@ Things not decided by the text and set as conventions: agari-yame for a first pl
 | flow.wareme used with other than four players | The sum of the dice is counted from the dealer over the seats that exist (the only source for deciding the player at the break is for four players) | none |
 | on in settlement.chips is kan, nuki, call or yakitori | That rule is not counted (only chips for wins and tobi are counted) | none |
 | flow.atozuke = forbidden (sakizuke) | Run as if atozuke were allowed (there is no source for how "a win on one side is allowed" is decided) | none |
-| nuki.forbid_keep = true | Run as if a nuki tile may be kept in the hand (there is no behaviour that stops it) | none |
 | nuki.pao = true | Liability for nuki dora is not counted | none |
 
-None of the 46 bundled rulesets has a setting that cannot be followed.
+None of the 46 bundled 1.x rulesets has a setting that cannot be followed. For a format 2 ruleset the same function also reports the settings of `spec/ruleset-2.0.md` §11 (variants of how dora are decided, visible tiles, passing the dealership and so on); among the 51 bundled 2.0 rulesets only `akagi` is reported.
 
 Also: chombo (penalties) does not occur, because the game runner accepts only legal actions. Chips (settlement.chips) are counted for every win and put into chips of the result (tiles of the winning hand, the kind of win, tobi; from the player who dealt in on a ron, from everyone on a tsumo). In a win with the reverse pocchi (the mark effect reverse), the winner pays both points and chips. A tile such as the white pocchi, which "can be used as anything when drawn after riichi", lets the player choose a tsumo win when it is drawn. A game played by a substitute (a game with parent that starts in the middle) cannot be run.
 

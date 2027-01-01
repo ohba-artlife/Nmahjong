@@ -29,9 +29,11 @@ from .canon import ValidationError
 class FunctionPlayer:
     """respond を関数で与える打ち手。wants_events=False なら出来事の列を作らずに request だけ渡す（速い）。"""
 
-    def __init__(self, fn: Callable[[dict], dict], wants_events: bool = True):
+    def __init__(self, fn: Callable[[dict], dict], wants_events: bool = True, cancel: Optional[Callable[[dict], None]] = None):
         self.fn = fn
         self.wants_events = wants_events
+        if cancel is not None:               # 問いが無効になった知らせを受け取れる打ち手（進行役が、答えを待たずに先へ進んでよい）
+            self.cancel = cancel
 
     def respond(self, msg: dict) -> dict:
         return self.fn(msg)
@@ -166,6 +168,12 @@ class Gateway:
         """seat に状況を送り、行動を受け取って返す（annotation 2.3.1 の形）。phase：A＝ツモ後の宣言、B＝打牌、C＝他家の打牌への反応、
         D＝荒牌流局での聴牌・不聴の宣言（legal は [tenpai, noten]。応答 none は tenpai として扱う＝宣言を知らない打ち手は必ず聴牌を宣言する）。
         legal：打てる手を呼ぶ側で決めて渡す（進行役が、役の無い和了を除く・槍槓のロンを足すとき）。省くと legal_actions の結果。"""
+        return self.prepare(seat, phase, at, time, legal)()
+
+    def prepare(self, seat: int, phase: str, at: Optional[int] = None, time: Optional[dict] = None, legal: Optional[List[dict]] = None) -> Callable:
+        """ask の前半（局面・打てる手・問いの番号・送る内容を決める）だけを済ませ、後半（打ち手に聞いて、答えを行動にする）の関数を返す。
+        進行役が全員に同時に聞く時に使う：前半は元の糸で席の順に済ませ（問いの番号と数が、聞く順によらず決まる）、後半だけを別の糸で呼ぶ。
+        返す関数の引数：started＝打ち手に渡す直前に set する印、abandoned＝真を返したら、届いた答えを見ずに見送りを返す（待たなかった問いの答えは捨てる）。"""
         obs, legal0, at = self.legal(seat, "C" if phase == "D" else phase, at)
         legal = legal0 if legal is None else legal
         if not legal:
@@ -178,8 +186,15 @@ class Gateway:
         msg = {"request": req, "obs": obs, "context": {"round": rnd["index"], "at": at, "phase": phase},
                "events": self._events_for(seat) if getattr(p, "wants_events", True) else []}
         self.requests += 1
+        return lambda started=None, abandoned=None: self._finish(seat, phase, at, obs, legal, p, msg, rnd, started, abandoned)
+
+    def _finish(self, seat, phase, at, obs, legal, p, msg, rnd, started=None, abandoned=None) -> dict:
         try:
+            if started is not None:
+                started.set()
             resp = p.respond(msg)
+            if abandoned is not None and abandoned():
+                return {"type": "pass"}
             if not isinstance(resp, dict):
                 raise ValidationError("応答が JSON のオブジェクトではない")
             resp = dict(resp)
@@ -190,6 +205,10 @@ class Gateway:
             action = MJ.from_mjai_action(resp, self.rc.ts, obs)
             if phase == "D" and action.get("type") == "pass":
                 action = {"type": "tenpai"}
+            if phase == "A" and action.get("type") == "pass" and not any(a["type"] == "pass" for a in legal):
+                forced = [a for a in legal if a["type"] == "nuki"]          # 抜く牌を手に残せないルール：抜くしかない手番の「何もしない」は、抜く
+                if forced:
+                    action = dict(forced[0])
             if action.get("type") in ("tsumo", "ron"):                   # 和了の種類は、いま打てるほうに合わせる（槍槓・抜きへのロンは直前の打牌者が自分のことがある）
                 can = {a["type"] for a in legal} & {"tsumo", "ron"}
                 if len(can) == 1:
@@ -257,13 +276,17 @@ class Gateway:
 
 
 def default_action(obs: dict, legal: List[dict], phase: str) -> dict:
-    """応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。"""
+    """応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。
+    見送れない手番（抜く牌を捨てられないルールで、抜くか和了るしかない時）は、抜く（勝手に和了らない）。"""
     if phase == "D":
         return {"type": "tenpai"}
     if phase == "B":
         d = obs.get("drawn")
-        return next((a for a in legal if a["type"] == "discard" and a["tile"] == d), legal[0])
-    return next((a for a in legal if a["type"] == "pass"), legal[0])
+        ds = [a for a in legal if a["type"] == "discard"]
+        return next((a for a in ds if a["tile"] == d), ds[0] if ds else {"type": "pass"})
+    if not legal or any(a["type"] == "pass" for a in legal):
+        return {"type": "pass"}
+    return next((a for a in legal if a["type"] == "nuki"), legal[0])
 
 
 def replay_through_gateway(rec: dict, rs: dict, ts: dict, walls: Optional[Dict[str, dict]] = None,

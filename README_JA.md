@@ -31,7 +31,7 @@ N 枚麻雀のためのデータ形式（牌表・ルール・牌山・対局・
 - AI への局面の提示は mjai 互換（独自形式は作らない）。合法手の列挙 `legal_actions(ruleset, 局面)` を持つ
 
 ## 同梱するもの
-- 同梱ルール 46 本（団体・天鳳・雀魂・TV・雀荘・三麻・N 枚麻雀。一覧は `docs/spec/ruleset.md` §7）と、ルール生成器（CLI `ruleset new` と画面 `tools/rulegen.html`）
+- 同梱ルール 46 本（団体・天鳳・雀魂・TV・雀荘・三麻・N 枚麻雀。一覧は `docs/spec/ruleset.md` §7）と、ルール生成器（CLI `ruleset new` と画面 `tools/rulegen.html`。形式 2 は `ruleset new --v2` と画面 `tools/rulegen2.html`）
 - 役表・点数表・語彙表・天鳳の役対応表
 - テストベクタ（牌山の生成）、JSON スキーマ
 
@@ -54,7 +54,7 @@ python -m nmahjong legal    ./out/*.record.json --round 0 --at 68 --seat 3 --pha
 python -m nmahjong annotate ./out/*.record.json --out ./out                               # 同梱評価器で評価ファイル
 python -m nmahjong mjai     ./out/*.record.json --seat 0                                  # mjai イベント列（他家を伏せる）
 ```
-ルール生成の画面：`tools/rulegen.html` をブラウザで開く（サーバー不要。同梱ルールを雛形に選んで項目を変える → id と差分 → ダウンロード）。
+ルール生成の画面：`tools/rulegen.html` をブラウザで開く（サーバー不要。同梱ルールを雛形に選んで項目を変える → id と差分 → ダウンロード）。形式 2（フリテン・罰・時間などを書く）のルールは `tools/rulegen2.html`。
 
 ## 入出力（概要）
 | データ | ファイル名 | 主な中身 |
@@ -68,11 +68,11 @@ python -m nmahjong mjai     ./out/*.record.json --seat 0                        
 id64 ＝ SHA-256 の 16 進 64 桁をそのまま。牌表の名前：`{色}[-x枚数][-e枚数]`（例 `mpsz`、`mpsz-x28`）。参照は `{name, id}` で id が正。
 文字表記（表示・読み込み・AI 接続）は mjai 形式（`1m`〜`9s`、`5mr`、`E S W N P F C`）。`1z`〜`7z`・`0m` も読み込める。
 
-## 状態（版 1.1.1、2026-12-02）
-- 仕様：5 層とも 1.0
+## 状態（版 2.0.0、2027-01-02）
+- 仕様：5 層とも 1.0。ルールには形式 2 もある（`docs/spec/ruleset-2.0.md`）。1.x のルールのファイルは、今までどおり読める
 - 参照実装（Python）：5 層の読み書き・id・検証、和了の役と符の判定、点数・精算、局面・合法手、記録係、打ち手の接続口（mjai 互換）、進行役、評価、対戦場、天鳳の取り込み（XML は山を再現、JSON は山なし）
 - 第二実装（JavaScript）：id・検証・判定・記録係・進行役・評価。同じテストベクタと試験データで Python と結果が一致
-- 同梱：牌表 10、ルール 46
+- 同梱：牌表 11、ルール 46（形式 2 は 51：同じ 46 本を変換したもの、出典に合わせて直した後継 4 本、`akagi`）
 - 確かめたこと（件数と中身は `docs/conformance.md`）：天鳳の対局 1,005（山の再現、役・符・点数、精算）、N 枚麻雀の別実装の対局 11,000 以上、Python と JavaScript の突き合わせ、天鳳が公表しているルールの文との 1 項目ずつの突き合わせ
 - まだ無いもの：雀魂の取り込み。進行役が従えない設定は `docs/programs/dealer.md` §4
 
@@ -95,7 +95,7 @@ id64 ＝ SHA-256 の 16 進 64 桁をそのまま。牌表の名前：`{色}[-x�
 - `docs/README.md` 文書の一覧
 - `docs/overview.md` 全体像（5 層、層またぎ検証、局面と接続口、同梱データ、取り込み）
 - `docs/install.md` 導入とコマンドの一覧
-- `docs/spec/` 各層の仕様書（`tileset.md` `ruleset.md` `wall.md` `record.md` `annotation.md`）
+- `docs/spec/` 各層の仕様書（`tileset.md` `ruleset.md` `wall.md` `record.md` `annotation.md`）。ルールの 2.0 の形式は `ruleset-2.0.md`（1.x のファイルはそのまま読め、変換もできる）
 - `docs/rules/nm-defaults.md` N 枚麻雀の既定ルール（同梱の nm-*）の中身
 - `docs/programs/` プログラムの説明（記録係と接続口、進行役、判定、評価と対戦場、JavaScript 版）
 - `docs/design/` 設計の根拠（日本の主要ルールの調査、局面の提示、評価の値）

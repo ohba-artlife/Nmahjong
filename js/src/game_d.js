@@ -11,14 +11,39 @@
     if (fl.atozuke === "forbidden") out.push("flow.atozuke＝forbidden：先付け（片和了は可）の決め方の出典が無い。後付けありとして進める。片和了も不可の完全先付けは kanzen_sakizuke");
     const nk = g.nuki || {};
     if (nk.enabled) {
-      if (nk.forbid_keep) out.push("nuki.forbid_keep＝true：抜く牌を手に残すことを止める決まりは無い。残せるとして進める");
       if (nk.pao) out.push("nuki.pao＝true：抜きドラの責任払いは数えない");
     }
     for (const c of norm.settlement.chips) if (["kan", "nuki", "call", "yakitori"].includes(c.on)) out.push(`settlement.chips の on＝${c.on}：和了と飛び以外の祝儀は数えない`);
+    if (isV2(rs)) for (const x of unsupportedV2(rs)) out.push(x);
+    return out;
+  }
+  /* 2.0 の設定のうち、進行役が従わないもの（ruleset2.py の unsupported）。罰・時間・マナーは審判の仕組みの側で、ここには挙げない。 */
+  function unsupportedV2(rs) {
+    const out = [];
+    const eng = isObj(rs.v2);                    // 対局を動かす形（normalize の結果）でも、ファイルを渡した時と同じ答えを返す
+    const gr = isObj(rs.game_rules) ? rs.game_rules : {};
+    const sec = k => (eng ? (isObj(rs.v2[k]) ? rs.v2[k] : {}) : v2Part(rs, k));
+    const dr = eng ? (isObj(gr.dora) ? gr.dora : {}) : v2Part(rs, "dora");
+    for (const k of ["rule", "cycle", "spread"]) if (k in dr) out.push(`dora.${k}：ドラの決め方の変種は、進行役がまだ数えない（既定の決め方で進める）`);
+    if (sec("furiten").riichi === "open_only") out.push("furiten.riichi：open_only（オープン立直だけフリテン可）は、進行役がまだ従わない（ふつうの立直もフリテンで打てる）");
+    const tm = eng ? rs.v2.timing : rs.timing;
+    const game = isObj(tm) ? tm.game : null;
+    const zero = { during_hand: 0, between_hands: 0 };       // その局で終わる（進行役の動きと同じ）
+    if (isObj(game) && !eq(game.then === undefined ? zero : game.then, zero)) out.push("timing.game.then：時間が来た後の局数の決め方は、進行役がまだ従わない（その局で終わる）");
+    for (const [k, v] of Object.entries(isObj(eng ? rs.v2.extensions : rs.extensions) ? (eng ? rs.v2.extensions : rs.extensions) : {})) if (isObj(v) && v.required === true) out.push(`extensions.${k}：必須の拡張を、進行役は知らない`);
+    const fur = Object.keys(sec("furiten")).filter(k => k !== "riichi").sort(kindCmp);
+    if (fur.length) out.push("furiten（riichi 以外）：フリテンの範囲の変種は、進行役がまだ従わない（1.1.1 の決め方で進める）：" + fur.join("・"));
+    if (Object.keys(sec("claims")).length) out.push("claims：重なった時の決め方の変種は、進行役がまだ従わない（ロン＞ポン・カン＞チーで進める）");
+    const marks = eng ? (isObj(rs.v2.marks) ? rs.v2.marks : {}) : (isObj(gr.marks) ? gr.marks : {});
+    for (const [m, v] of Object.entries(marks)) if (isObj(v) && (v.effects || []).includes("visible")) out.push(`marks.${m}：見える牌（visible）は、進行役がまだ従わない`);
+    if (isObj(rs.game_rules) && isObj(rs.game_rules.flow) && "dealer_pass" in rs.game_rules.flow) out.push("flow.dealer_pass：親流しは、進行役がまだ従わない（連荘のまま進める）");
+    const hb = isObj(gr.scoring) ? gr.scoring.honba : undefined;
+    if (isObj(hb) && !("ron" in hb && "tsumo_each" in hb)) out.push("scoring.honba：1 本場の内訳の片方が書かれていない（不明）。進行役は進められない");
     return out;
   }
 
-  /* 応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。 */
+  /* 応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。
+     見送れない手番（抜く牌を捨てられないルールで、抜くか和了るしかない時）は、抜く（勝手に和了らない）。 */
   function defaultAction(obs, legal, phase) {
     if (phase === "D") return { type: "tenpai" };
     if (phase === "B") {
@@ -26,6 +51,7 @@
       const d = ds.find(a => a.tile === obs.drawn);
       return d || ds[0] || { type: "pass" };
     }
+    if (Array.isArray(legal) && legal.length && !legal.some(a => a.type === "pass")) return legal.find(a => a.type === "nuki") || legal[0];
     return { type: "pass" };
   }
 
@@ -37,7 +63,8 @@
          止めるなら true。既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）、
          "tenpai"（flow.tenpai_declaration＝choice のルールの荒牌流局で、聴牌している人が聴牌を宣言するか。立直者には聞かない。
          choose を渡さなければ全員が宣言する。この kind だけは Promise を返してもよい）。
-       opt.clock() => 秒：時間制限（end.time_limit_sec）に使う時計。既定は Date.now() / 1000。 */
+       opt.clock() => 秒：時間制限（end.time_limit_sec）に使う時計。既定は Date.now() / 1000。
+       opt.simultaneous=true：捨て牌への反応を、反応できる全員に同時に聞く（聞く順で、後ろの席が待たされない）。既定は 1 人ずつ順番。 */
     constructor(rs, ts, opt) {
       opt = opt || {};
       this.rs = rs; this.ts = ts;
@@ -53,6 +80,7 @@
       this.players = opt.players || {};
       this.decide = opt.decide || null;
       this.strict = opt.strict === undefined ? true : opt.strict;
+      this.simultaneous = Boolean(opt.simultaneous);
       this.walls = this.rc.walls;
       this.log = [];
       this.faults = [];
@@ -128,18 +156,23 @@
       });
       return [obs, legal];
     }
-    async _request(seat, phase, at, obs, legal) {
+    async _request(seat, phase, at, obs, legal, abandoned) {
       this.requests += 1;
       const p = this.players[seat];
       let action;
       try {
         if (!p) throw new ValidationError(`seat ${seat} の打ち手が無い`);
         const resp = await p({ seat, phase, round: this._rnd().index, at, obs: deepCopy(obs), legal: deepCopy(legal) });
+        if (abandoned && abandoned()) return { type: "pass" };      // 待たなかった問いの答えは、中身を見ずに捨てる
         if (!isObj(resp) || typeof resp.type !== "string") throw new ValidationError(`応答が行動の形ではない: ${JSON.stringify(resp)}`);
         if (phase === "D" && resp.type === "pass") return { type: "tenpai" };   // 宣言を知らない打ち手は、必ず聴牌を宣言する
+        if (phase === "A" && resp.type === "pass" && !legal.some(a => a.type === "pass")) {
+          const forced = legal.find(a => a.type === "nuki");                    // 抜く牌を手に残せないルール：抜くしかない手番の「何もしない」は、抜く
+          if (forced) return deepCopy(forced);
+        }
         const key = this.rc.key(resp);
         const hit = legal.find(a => this.rc.key(a) === key);
-        if (!hit) throw new ValidationError(`seat ${seat} の応答 ${JSON.stringify(resp)} は打てる手に無い`);
+        if (!hit) throw new ValidationError(`seat ${seat} の応答 ${JSON.stringify(resp)} は打てる手に無い（${phase}：${legal.map(a => a.type).join("・")}）`);
         action = Object.assign({}, hit, resp);           // 牌の番号は応答のものを使う（同じ牌種・印ならどの 1 枚でもよい）
       } catch (e) {
         if (this.strict || !(e instanceof ValidationError)) throw e;
@@ -154,6 +187,46 @@
       const [obs, legal] = this.legal(seat, phase, at);
       if (!legal.some(a => a.type !== "pass")) return { type: "pass" };
       return this._request(seat, phase, at, obs, legal);
+    }
+    /* seat の捨て牌への、他家の反応を聞く。戻り値は [席, 行動] の列（見送りを除く。席は捨てた人の次から巡目順）。
+       既定は 1 人ずつ順番に聞く。simultaneous なら、反応できる全員に同時に聞く。全員の答えを待つ。ただし、ロンが出たら、ポン・カン・チーしかできない人のうち、cancel を持つ打ち手の答えは待たない（ロンできる人の答えは待つ）
+       （だれの行動を通すかは、どちらでも同じ決まりで決める。聞き方だけが違う）。画面の都合で聞き方を変える時は、ここを置き換える。 */
+    async _askReactions(seat, at) {
+      const order = range(this.M - 1).map(k => (seat + k + 1) % this.M);
+      const out = [];
+      if (this.decide || !this.simultaneous) {
+        for (const s of order) {
+          const r = await this._ask(s, "C", at);
+          if (r.type !== "pass") out.push([s, r]);
+        }
+        return out;
+      }
+      const todo = [];
+      for (const s of order) {
+        const [obs, legal] = this.legal(s, "C", at);
+        if (legal.some(a => a.type !== "pass")) todo.push([s, obs, legal]);
+      }
+      /* ロンが出たら、ロンできる人の答えは待つ（ダブロンがあるため）。ポン・カン・チーしかできない人の答えは、「その問いは無効になった」という知らせ（cancel）を
+         受け取れる打ち手なら待たない（ロンが通るので、結果は変わらない）。知らせを受け取れない打ち手は、必ず待つ。 */
+      const canRon = new Set(todo.filter(([, , legal]) => legal.some(a => a.type === "ron")).map(([s]) => s));
+      const skippable = new Set(todo.filter(([s]) => !canRon.has(s) && this.players[s] && typeof this.players[s].cancel === "function").map(([s]) => s));
+      const got = new Map(), errs = new Map(), gone = new Set();
+      await new Promise(resolve => {
+        const check = () => {
+          const ronOut = Array.from(got.values()).some(r => r.type === "ron");
+          if (got.size + errs.size === todo.length || (ronOut && todo.every(([s]) => got.has(s) || errs.has(s) || skippable.has(s)))) resolve();
+        };
+        if (!todo.length) resolve();
+        for (const [s, obs, legal] of todo) this._request(s, "C", at, obs, legal, () => gone.has(s)).then(r => { got.set(s, r); check(); }, e => { errs.set(s, e); check(); });
+      });
+      const res = new Map(got), bad = new Map(errs);
+      for (const [s] of todo) if (!res.has(s) && !bad.has(s)) gone.add(s);      // ここより後に届く答えは、中身を見ずに捨てる
+      if (bad.size) throw bad.get(order.find(s => bad.has(s)));
+      for (const s of gone) {                 // 待たなかった席：その問いは無効になった、と打ち手に知らせる
+        try { this.players[s].cancel({ seat: s, round: this._rnd().index, at, phase: "C" }); } catch (e) { /* 知らせに失敗しても、対局は止めない */ }
+      }
+      for (const s of order) if (res.has(s) && res.get(s).type !== "pass") out.push([s, res.get(s)]);
+      return out;
     }
     /* カン・抜きの牌へのロン（槍槓）を他家に聞く。ロンする席を巡目順に返す。 */
     async _askRob(kanner, tile, at, kind) {
@@ -280,12 +353,7 @@
           riichi = false;
         }
         const dat = this._anchor();
-        const answers = [];
-        for (let k = 1; k < M; k++) {
-          const s = (seat + k) % M;
-          const r = await this._ask(s, "C", dat);
-          if (r.type !== "pass") answers.push([s, r]);
-        }
+        const answers = await this._askReactions(seat, dat);
         let rons = answers.filter(([, r]) => r.type === "ron").map(([s]) => s);
         if (riichi && this.fl.riichi.stick_if_ronned) { this._sticks.push(seat); riichi = false; }
         if (rons.length) {
@@ -336,7 +404,7 @@
       const st = this._state();
       const M = this.M;
       if (ry.four_riichi && M === 4 && st.riichi.every(Boolean)) return ["four_riichi", range(M)];
-      if (ry.four_winds && M === 4 && st.calls === 0 && !st.nuki.some(x => x.length) && st.discards.every(dd => dd.length === 1)) {
+      if (ry.four_winds && M === 4 && st.calls === 0 && !(st.nuki.some(x => x.length) && (this.g.nuki || {}).breaks_first_turn !== false) && st.discards.every(dd => dd.length === 1)) {
         const ks = new Set(st.discards.map(dd => kindOf(this.ts, dd[0].tile)));
         if (ks.size === 1 && WINDS.includes([...ks][0])) return ["four_winds", []];
       }
@@ -391,7 +459,7 @@
         } else if (tsumo) {
           const others = range(M - 1).map(k => (w + k + 1) % M);
           if (standard) {
-            const perH = Math.floor(hp / 3);
+            const perH = sc.honba ? sc.honba.tsumo_each : Math.floor(hp / 3);      // 2.0：scoring.honba（1 本場の内訳）
             const pay = [];
             if (w === oya) for (const s of others) pay.push([s, parts[0]]);
             else {
@@ -406,7 +474,7 @@
             deltas[w] += total + hp * honba;
           }
         } else {
-          const h = standard ? Math.floor(hp / 3) * (M - 1) * honba : hp * honba;
+          const h = standard ? (sc.honba ? sc.honba.ron : Math.floor(hp / 3) * (M - 1)) * honba : hp * honba;
           deltas[e.from] -= total + h;
           deltas[w] += total + h;
         }
@@ -509,7 +577,7 @@
       const M = this.M, sc = this.sc, pao = this.g.pao;
       const hp = sc.honba_points;
       const d = j === 0 ? this._baseDeltas() : new Array(M).fill(0);
-      const hon = (sc.payment === "standard" ? Math.floor(hp / 3) * (M - 1) : hp) * honba;
+      const hon = (sc.payment === "standard" ? (sc.honba ? sc.honba.ron : Math.floor(hp / 3) * (M - 1)) : hp) * honba;
       if (tsumo) d[liable] -= total + hon;
       else {
         const ron = pao.ron || "split";
@@ -535,7 +603,7 @@
       return out;
     }
 
-    tenpai(st, seat) { return tenpaiWaits(this.ts, st.hands[seat], st.melds[seat].length, this.N).size > 0; }
+    tenpai(st, seat) { return tenpaiWaits(this.ts, st.hands[seat], st.melds[seat].length, this.N, fourOf(this.norm)).size > 0; }
 
     async _endExhaustive(state) {
       const rc = this.rc, M = this.M, sc = this.sc;
@@ -587,7 +655,7 @@
             pay.push([oya, parts[0]]);
             others.filter(s => s !== oya).forEach((s, i) => { if (i + 1 < parts.length) pay.push([s, parts[i + 1]]); });
           }
-          const hon = (as_ === "win" && j === 0 && sc.payment === "standard") ? Math.floor(sc.honba_points / 3) * state.honba : 0;
+          const hon = (as_ === "win" && j === 0 && sc.payment === "standard") ? (sc.honba ? sc.honba.tsumo_each : Math.floor(sc.honba_points / 3)) * state.honba : 0;
           for (const [s, p] of pay) { deltas[s] -= p + hon; deltas[w] += p + hon; }
           if (as_ === "win" && j === 0) deltas[w] += sc.kyotaku_points * (state.kyotaku + this._sticks.length);
         });

@@ -38,7 +38,7 @@ after   annotation  candidates and values at each decision point. The evaluator 
 
 ## What is bundled
 
-- 46 rulesets (organisations, Tenhou, Mahjong Soul, a TV programme, parlours, three-player rules, N-tile mahjong; the list is in `docs/spec/ruleset.md` §7) and ruleset generators (the command `ruleset new` and the page `tools/rulegen.html`)
+- 46 rulesets (organisations, Tenhou, Mahjong Soul, a TV programme, parlours, three-player rules, N-tile mahjong; the list is in `docs/spec/ruleset.md` §7) and ruleset generators (the command `ruleset new` and the page `tools/rulegen.html`; for format 2, `ruleset new --v2` and the page `tools/rulegen2.html`)
 - Tables of yaku, scores and vocabulary, and the table that maps Tenhou's yaku
 - Test vectors (wall generation) and JSON Schemas
 
@@ -64,7 +64,7 @@ python -m nmahjong annotate ./out/*.record.json --out ./out                     
 python -m nmahjong mjai     ./out/*.record.json --seat 0                                  # mjai events (other players' tiles hidden)
 ```
 
-Ruleset generator page: open `tools/rulegen.html` in a browser (no server needed). Choose a bundled ruleset as a template, change items, see the id and the difference, and download the file. The page itself is in Japanese.
+Ruleset generator page: open `tools/rulegen.html` in a browser (no server needed). Choose a bundled ruleset as a template, change items, see the id and the difference, and download the file. For format 2 rulesets (furiten, penalties, time and so on) the page is `tools/rulegen2.html`. The pages themselves are in Japanese.
 
 ## Input and output (summary)
 
@@ -79,12 +79,12 @@ Ruleset generator page: open `tools/rulegen.html` in a browser (no server needed
 id64 is the 64 hexadecimal digits of SHA-256, as they are. Tileset names: `{suits}[-x{count}][-e{count}]` (for example `mpsz`, `mpsz-x28`). A reference is `{name, id}`, and the id is authoritative.
 Tiles are written (for display, input and AI connection) in the mjai notation (`1m`–`9s`, `5mr`, `E S W N P F C`). `1z`–`7z` and `0m` can also be read.
 
-## Status (version 1.1.1, 2026-12-02)
+## Status (version 2.0.0, 2027-01-02)
 
-- Specification: all five layers are 1.0
+- Specification: all five layers are 1.0; the ruleset also has format 2 (`docs/spec/ruleset-2.0.md`). 1.x ruleset files are read as before
 - Reference implementation (Python): reading, writing, ids and verification of the five layers; judgement of yaku and fu; scores and settlement; positions and legal actions; recorder; gateway for players (mjai-compatible); game runner; evaluation; arena; import from Tenhou (XML reproduces the wall; JSON has no wall)
 - Second implementation (JavaScript): ids, verification, judgement, recorder, game runner, evaluation. It gives the same results as Python on the same test vectors and test data
-- Bundled: 10 tilesets, 46 rulesets
+- Bundled: 11 tilesets, 46 rulesets (and 51 in format 2: the same 46 converted, 4 successors corrected to agree with their sources, and `akagi`)
 - What was checked (counts and details in `docs/conformance.md`): 1,005 Tenhou games (reproduction of the wall; yaku, fu and scores; settlement), more than 11,000 games of N-tile mahjong played by a separate implementation, comparison of Python and JavaScript, and an item-by-item comparison with the rule text published by Tenhou
 - Not available yet: import from Mahjong Soul. Settings that the game runner cannot follow are listed in `docs/programs/dealer.md` §4
 
@@ -111,7 +111,7 @@ The documents are written in English. This page also has a Japanese version (`RE
 - `docs/README.md` list of documents
 - `docs/overview.md` overview (five layers, cross-layer verification, positions and the gateway, bundled data, import)
 - `docs/install.md` installation and the list of commands
-- `docs/spec/` specification of each layer (`tileset.md` `ruleset.md` `wall.md` `record.md` `annotation.md`)
+- `docs/spec/` specification of each layer (`tileset.md` `ruleset.md` `wall.md` `record.md` `annotation.md`); the 2.0 format of the ruleset is in `ruleset-2.0.md` (1.x files are read as before and can be converted)
 - `docs/rules/nm-defaults.md` the default rules of N-tile mahjong (the bundled nm-* rulesets)
 - `docs/programs/` descriptions of the programs (recorder and gateway, game runner, judgement, evaluation and arena, JavaScript version)
 - `docs/design/` design rationale (survey of major Japanese rules, how a position is shown, how values are held)

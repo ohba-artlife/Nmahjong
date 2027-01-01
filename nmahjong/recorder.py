@@ -31,6 +31,9 @@ class Recorder:
                  check_legal: bool = True, parent: Optional[dict] = None):
         self.rs, self.ts = rs, ts
         self.norm = R.normalize(rs)
+        bad = R.reserved_negative(self.norm.get("wall_rules"))      # 検査を通さずに渡されたルールでも、この牌山の形では対局を始めない（Issue #10）
+        if bad:
+            raise ValidationError(bad)
         self.M, self.N = self.norm["players"], self.norm["hand_size"]
         self.check_legal = check_legal
         self.walls: Dict[str, dict] = {}
@@ -160,6 +163,7 @@ class Recorder:
                 self._legal(ev["who"], self._riichi_at, "A", a)
                 self._riichi_at = None
             else:
+                self._must_nuki(ev["who"], evs, at)
                 self._legal_self(ev, evs, at, need={"type": "discard", "tile": ev["tile"]}, phase="B")
         elif t == "kan":
             a = {"type": "kan", "kind": ev.get("kind"), "tiles": sorted(ev.get("tiles", []))}
@@ -223,6 +227,15 @@ class Recorder:
             return (a["type"], a.get("kind"), tuple(sorted((tiles[x]["kind"], tiles[x].get("mark") or "") for x in a.get("tiles", []))))
         return O.action_key(a)
 
+    def _must_nuki(self, seat: int, evs, at: int) -> None:
+        """抜く牌を捨てられないルール（nuki.forbid_keep）：抜ける手番（見送れない手番）で、抜かずに打牌していないか。"""
+        nk = self.norm["game_rules"].get("nuki") or {}
+        if not (self.check_legal and nk.get("enabled") and nk.get("forbid_keep")) or O.phase_of(evs, at, seat) != "A":
+            return
+        legal = O.legal_actions(self.rs, self.ts, self._obs(seat, at), phase="A")
+        if legal and not any(a["type"] == "pass" for a in legal):
+            raise ValidationError(f"seat {seat} の打牌は合法手に無い（時点 {at}。抜く牌を捨てられないルール：抜ける手番では、抜くか和了るしかない）")
+
     def _legal_self(self, ev, evs, at, need, phase="A") -> None:
         seat = ev["who"]
         ph = O.phase_of(evs, at, seat)
@@ -253,6 +266,8 @@ class Recorder:
                     o = rin[self._rin_i]
                     exp = order[live_end0 + o] if o >= 0 else order[live_end0 + o]
                     shrink = 0 if wr.get("rinshan_reserved") else 1      # 補充用に取ってある牌を使う間は、ツモれる牌は減らない
+                    if wr.get("kan_shrink") and last["t"] == "kan":
+                        shrink = wr["kan_shrink"]                        # 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す
                 else:
                     exp = order[self._live_end - 1]
                     shrink = 1

@@ -39,7 +39,7 @@ class TestConformanceVectors(unittest.TestCase):
             self.assertEqual(order[:len(c.get("order", c.get("head")))], c.get("order", c.get("head")))
 
     def test_V3_tileset_ids(self):
-        self.assertEqual(len(self.v["tilesets"]), 10)
+        self.assertEqual(len(self.v["tilesets"]), 11)
         for c in self.v["tilesets"]:
             ts = self.load(c["file"])
             self.assertEqual((TS.compute_id(ts), ts["id"], ts["name"], len(ts["tiles"])), (c["id"], c["id"], c["name"], c["K"]))

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nmahjong"
-version = "1.1.1"
+version = "2.0.0"
 description = "Data formats for N-tile mahjong (tileset, ruleset, wall, record, annotation) with a reference implementation"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -33,4 +33,4 @@ nmahjong = "nmahjong.cli:main"
 include = ["nmahjong*"]
 
 [tool.setuptools.package-data]
-nmahjong = ["data/*.json", "data/tilesets/*.json", "data/rulesets/*.json", "data/schema/*.json"]
+nmahjong = ["data/*.json", "data/tilesets/*.json", "data/rulesets/*.json", "data/rulesets-2.0/*.json", "data/schema/*.json"]

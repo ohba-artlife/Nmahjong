@@ -361,9 +361,12 @@ def _check_against_wall(c: Ctx, p: str, wall: dict, norm: dict, ts: dict, oya: i
     rin_i = 0
     dora_i = 0
     rin = wr.get("rinshan")
+    last_act = None                 # 直前のカン・抜き（補充のツモが、どちらの補充かを見分ける）
     for i, e in enumerate(evs):
         t = e.get("t")
         q = f"{p}.events[{i}]"
+        if t in ("kan", "nuki"):
+            last_act = t
         if t == "dora":
             if dora_i < len(wr.get("dora_indicator", [])):
                 exp = deadw[wr["dora_indicator"][dora_i]]
@@ -398,7 +401,9 @@ def _check_against_wall(c: Ctx, p: str, wall: dict, norm: dict, ts: dict, oya: i
                         exp = order[live_end - 1]
                         shrink = True
                         c.warn(f"{q}: 嶺上 {len(rin)} 枚を超えたので海底側から")
-                    if shrink:
+                    if wr.get("kan_shrink") and last_act == "kan":
+                        live_end -= wr["kan_shrink"]      # 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す枚数
+                    elif shrink:
                         live_end -= 1   # 嶺上を 1 枚使うごとに海底が 1 枚王牌に入り、ツモれる牌が 1 枚減る（rinshan_reserved＝補充用に取ってある牌を使う間は減らない）
                 else:
                     c.err(f"{q}: 嶺上の位置が足りない"); continue

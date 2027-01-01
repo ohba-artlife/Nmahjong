@@ -249,7 +249,7 @@ def _yakuless_waits(rs, ts, ctx, hand, melds, kind, N, menzen) -> List[str]:
     for i, t in enumerate(ts["tiles"]):
         by_kind.setdefault(t["kind"], []).append(i)
     bad = []
-    for k in sorted(O.waits(ts, rest, len(melds), N), key=lambda x: _ORDER.index(x) if x in _ORDER else 99):
+    for k in sorted(O.waits(ts, rest, len(melds), N, O._four(R.normalize(rs))), key=lambda x: _ORDER.index(x) if x in _ORDER else 99):
         used = set(rest) | {t for m in melds for t in m["tiles"]}
         tid = next((t for t in by_kind.get(k, []) if t not in used and ts["tiles"][t].get("mark") is None), None)
         if tid is None:
@@ -287,6 +287,7 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
     for m in melds:
         all_kinds += [kind(t) for t in m["tiles"]]
     nuki_kinds = set()
+    common_winds = set((g.get("yaku") or {}).get("common_winds") or [])       # 2.0：常に役牌として扱う風牌
     nk = g.get("nuki") or {}
     if nk.get("enabled"):
         nuki_kinds = set(nk.get("tiles") or [])
@@ -299,7 +300,7 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
             n += 1
         if p == rnd:
             n += 1
-        if p in nuki_kinds and nk.get("as_yakuhai") == "common" and p not in (seat, rnd):
+        if p not in (seat, rnd) and ((p in nuki_kinds and nk.get("as_yakuhai") == "common") or p in common_winds):
             n += 1
         return n
 
@@ -349,7 +350,7 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
             for j, (t, k) in enumerate(csets):
                 sets.append({"t": t, "k": k, "open": (t == "pon" and wait == "shanpon" and wj == j and not tsumo)})
             for m in melds:
-                ks = sorted((kind(t) for t in m["tiles"]), key=_ORDER.index)
+                ks = sorted((kind(t) for t in m["tiles"]), key=lambda x: _ORDER.index(x) if x in _ORDER else len(_ORDER))   # エクストラの牌（数牌・字牌の並びに無い）の面子でも止まらない
                 if m["kind"] == "chi":
                     sets.append({"t": "chi", "k": ks[0], "open": True})
                 elif m["kind"] == "pon":
@@ -365,6 +366,7 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
             if pinfu:
                 names.add("pinfu")
             # 役牌
+            common_n = 0                                # 常に役牌の風牌の刻子・槓子の数（1 組ごとに 1 翻）
             for s in trips:
                 k = s["k"]
                 if k in DRAGONS:
@@ -373,6 +375,9 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
                     names.add("yakuhai_seat")
                 if k == rnd:
                     names.add("yakuhai_round")
+                if k not in (seat, rnd) and ((k in nuki_kinds and nk.get("as_yakuhai") == "common") or k in common_winds):
+                    common_n += 1
+                    names.add("yakuhai_common")         # 常に役牌の風牌（nuki.as_yakuhai＝common の抜く牌、2.0 の yaku.common_winds）：刻子・槓子に 1 翻
             tw = [s["k"] for s in trips if s["k"] in WINDS]
             td = [s["k"] for s in trips if s["k"] in DRAGONS]
             if len(td) == 3:
@@ -466,7 +471,7 @@ def _candidates(norm, table, ctx, kinds, win_kind, melds, kind, menzen, N):
             if not menzen and fu == 20:
                 fu = fu_rule["open_pinfu_fu"]
             fu = (fu + 9) // 10 * 10
-            yield {"names": names, "fu": fu, "form": "standard", "wait": wait}
+            yield {"names": names, "fu": fu, "form": "standard", "wait": wait, "common_n": common_n}
 
 
 def _situational(g: dict, ctx: dict, menzen: bool) -> List[str]:
@@ -561,7 +566,8 @@ def _finish(norm, ts, table, ctx, cand, hand, melds, kind, menzen) -> Optional[d
     if ym and not sc["limits"].get("stack_with_normal"):
         yaku = [{"name": n, "yakuman": ym[n]} for n in sorted(ym, key=order)]
         return {"ok": True, "yaku": yaku, "fu": fu, "han": 0, "yakuman": sum(ym.values()), "wait": cand["wait"], "form": cand["form"]}
-    yaku = [{"name": n, "han": v[1]} for n, v in sorted(got.items(), key=lambda x: order(x[0])) if v[0] == "han"]
+    yaku = [{"name": n, "han": v[1] * (max(1, cand.get("common_n", 1)) if n == "yakuhai_common" else 1)}
+            for n, v in sorted(got.items(), key=lambda x: order(x[0])) if v[0] == "han"]
     yaku_han = sum(y["han"] for y in yaku)
     # 印の「役」効果（ドラとは別の 1 翻）
     all_tiles = list(hand) + [t for m in melds for t in m["tiles"]]
@@ -599,6 +605,8 @@ def _finish(norm, ts, table, ctx, cand, hand, melds, kind, menzen) -> Optional[d
                 n += max(Counter(count_tiles).values()) * v
                 continue
             nk = next_kind(ts, kind(ind))
+            if nk is None and (norm["game_rules"].get("dora") or {}).get("no_next") == "self":
+                nk = kind(ind)                      # 2.0：次の牌が無い牌種（エクストラの牌）が表示牌の時、その牌種そのものがドラ
             n += count_tiles.count(nk) * v
         return n
 
@@ -614,14 +622,22 @@ def _finish(norm, ts, table, ctx, cand, hand, melds, kind, menzen) -> Optional[d
     if mark_dora:
         extra.append({"name": "aka_dora", "han": mark_dora})
     nkr = g.get("nuki") or {}
-    if nkr.get("enabled") and nuki:
-        extra.append({"name": "nuki_dora", "han": len(nuki) * nkr.get("value", 1)})
+    if nkr.get("enabled"):
+        nuki_n = len(nuki)
+        dih = nkr.get("dora_in_hand", "none")       # 2.0：抜かずに持っている抜く牌を、抜きドラに数えるか（none／hand／all）
+        if dih != "none":
+            kk = set(nkr.get("tiles") or [])
+            tk = lambda t: ts["tiles"][t]["kind"]   # noqa: E731
+            nuki_n += sum(1 for t in hand if tk(t) in kk)
+            nuki_n += sum(1 for m in melds for t in m["tiles"] if tk(t) in kk and (dih == "all" or m["kind"] == "ankan"))
+        if nuki_n:
+            extra.append({"name": "nuki_dora", "han": nuki_n * nkr.get("value", 1)})
     if mark_yaku:
         yaku.append({"name": "mark_yaku", "han": mark_yaku})
     out_yaku = ([{"name": n, "yakuman": ym[n]} for n in sorted(ym, key=order)] if ym else []) + yaku + extra
     res = {"ok": True, "yaku": out_yaku, "fu": fu, "han": sum(y.get("han", 0) for y in out_yaku), "wait": cand["wait"], "form": cand["form"]}
     if not sc["fu"]["enabled"]:
-        res["fu"] = 20                    # 符を数えないルール：記録には 20 と書く（点数表は翻だけで決まる）
+        res["fu"] = sc.get("fixed_fu", 20)   # 符を数えないルール：記録には固定の符を書く（1.x は 20。2.0 は scoring.fixed_fu）
     if ym:
         res["yakuman"] = sum(ym.values())
     if reverse:
@@ -682,6 +698,13 @@ def context_at(rec: dict, round_index: int, upto: int, who: int, frm: int, tile:
     remaining = O._remaining(norm, K, st)
     last_draw = next((x for x in reversed(before) if x["t"] == "draw" and x["who"] == who), None)
     rinshan = tsumo and bool(last_draw and last_draw.get("rinshan"))
+    nkr = g.get("nuki") or {}
+    nuki_breaks = nkr.get("breaks_first_turn", True)            # 2.0：false のルールでは、抜きは一発・ダブル立直・天和などを消さない
+    CALLS = ("chi", "pon", "kan", "nuki") if nuki_breaks else ("chi", "pon", "kan")
+    if rinshan and nkr.get("rinshan_yaku", True) is False:      # 2.0：抜きの補充の牌での和了に、嶺上開花を付けない（最後の牌なら海底）
+        i_ld = max(i for i, x in enumerate(before) if x is last_draw)
+        if i_ld > 0 and before[i_ld - 1]["t"] == "nuki":
+            rinshan = False
     # 立直・ダブル立直・一発
     riichi = double = ippatsu = open_r = False
     ri = next((i for i, x in enumerate(before) if x["t"] == "riichi" and x["who"] == who), None)
@@ -689,11 +712,11 @@ def context_at(rec: dict, round_index: int, upto: int, who: int, frm: int, tile:
         riichi = True
         open_r = bool(before[ri].get("open"))
         prior = before[:ri]
-        double = not any(x["t"] in ("chi", "pon", "kan", "nuki") for x in prior) and not any(x["t"] == "discard" and x["who"] == who for x in prior)
+        double = not any(x["t"] in CALLS for x in prior) and not any(x["t"] == "discard" and x["who"] == who for x in prior)
         after = before[ri + 2:]                    # 立直宣言・宣言牌の打牌のあと
         if robbed and after:
             after = after[:-1]                      # ロンされたカン・抜きは成立していない
-        ippatsu = not any(x["t"] in ("chi", "pon", "kan", "nuki") for x in after) and not any(x["t"] == "discard" and x["who"] == who for x in after)
+        ippatsu = not any(x["t"] in CALLS for x in after) and not any(x["t"] == "discard" and x["who"] == who for x in after)
     # オープン立直への放銃の役満払い（flow.open_riichi.deal_in＝yakuman）。先に立直していた人は exempt_prior_riichi で外れ、
     # あとから立直した人（追っかけ）は chaser_pays＝false なら外れる
     deal_in = False
@@ -706,10 +729,12 @@ def context_at(rec: dict, round_index: int, upto: int, who: int, frm: int, tile:
             deal_in = not orr.get("exempt_prior_riichi", True)
         else:
             deal_in = bool(orr.get("chaser_pays", True))
-    calls = any(x["t"] in ("chi", "pon", "kan", "nuki") for x in before)      # 抜きも鳴きと同じ扱い（一発・ダブル立直・天和などが消える）
+    calls = any(x["t"] in CALLS for x in before)      # 抜きも鳴きと同じ扱い（一発・ダブル立直・天和などが消える）。breaks_first_turn＝false なら数えない
     own_discards = any(x["t"] == "discard" and x["who"] == who for x in before)
     any_discards = any(x["t"] == "discard" for x in before)
     own_draws = sum(1 for x in before if x["t"] == "draw" and x["who"] == who)
+    if not nuki_breaks:
+        own_draws -= sum(1 for x in before if x["t"] == "nuki" and x["who"] == who)      # 抜きの補充は、ツモに数えない
     ctx = {
         "who": who, "from": frm, "tile": tile, "tsumo": tsumo, "hand": hand,
         "melds": [{"kind": m["kind"], "tiles": list(m["tiles"])} for m in st.melds[who]],

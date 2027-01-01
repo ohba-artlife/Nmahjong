@@ -53,7 +53,7 @@ def point_at(rec: dict, rnd: dict, at: int, rs: dict, ts: dict, walls: Optional[
     for a in legal:
         rest = list(obs["hand"])
         rest.remove(a["tile"])
-        w = len(O.waits(ts, rest, melds, N)) if norm["game_rules"]["agari_form"] == "standard" else 0
+        w = len(O.waits(ts, rest, melds, N, O._four(norm))) if norm["game_rules"]["agari_form"] == "standard" else 0
         cands.append({"type": "discard", "tile": a["tile"], "values": {"waits": w}})
     vals = [c["values"]["waits"] for c in cands]
     best = vals.index(max(vals))

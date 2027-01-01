@@ -231,4 +231,5 @@ def bundled_definitions() -> Dict[str, dict]:
                                                         "P": ["pocchi", "reverse_pocchi"]}),   # 赤 3 金 3 白ポッチ 逆ポッチ
         "mpsz-e8": dict(name="mpsz-e8", mark_by_kind=red3,
                         extras=["梅", "蘭", "菊", "竹", "春", "夏", "秋", "冬"]),  # 花牌 8 枚の例
+        "mpsz-clear": dict(name="mpsz", mark_by_kind={k: ["clear"] * 3 for k in full_kinds("mpsz")}),   # 透明牌：各牌 4 枚のうち 3 枚に印 clear
     }

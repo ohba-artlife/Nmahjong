@@ -21,7 +21,7 @@ JSON that does not depend on a language. It is made from the reference implement
 |---|---|---|---|
 | `canonical_json` | JSON values (order of keys, nesting, Japanese text, decimals that are integers, escapes) | The canonical string and its id | 9 |
 | `fy_sha256_v1` | The number of tiles n and a seed | The shuffled order (all of it, or the first 8), and the SHA-256 of the order as bytes | 6 (n = 1, 2, 10, 136, 256) |
-| `tilesets` | The bundled tileset files | The number of tiles, the id | 10 |
+| `tilesets` | The bundled tileset files | The number of tiles, the id | 11 |
 | `walls` | A tileset id and a seed | The first 8 and last 4 of the order, the SHA-256 of the order, the wall id | 6 (136, 108, 36 and 144 tiles) |
 | `rulesets` | The bundled ruleset files | The id computed from the normal form | 46 |
 
@@ -40,7 +40,9 @@ A schema looks only at the shape. For agreement of ids, cross-layer consistency 
 | Test | What | Compared with |
 |---|---|---|
 | js/test.js (8 tests) | SHA-256, the wall test vector, the ids of bundled tilesets and rulesets, making a tileset, the normal form and difference of rulesets, canonical JSON, the test vectors of §2 | The bundled data and test vectors made by Python |
-| js/test_game.js (12 tests) | Verification of records (the same down to the text of warnings), positions, legal actions and the action actually taken, the situation of a win and yaku and fu, the recorder, checking of chankan, the game runner (directly / while checking against the legal actions), games with the bundled players (the same id with the same seed), evaluation, the arena, and the ways of paying and ending that a ruleset can choose | The results written out by Python in js/testdata (35 games: 20 of N-tile mahjong, four-player and three-player games of 13-tile mahjong, 13 on constructed walls; 1,319 decision points, 73 wins, 8,353 evaluated points; 1,200 ways for a round to end; 27 games of the bundled players) |
+| js/test_game.js (16 tests) | Verification of records (the same down to the text of warnings), positions, legal actions and the action actually taken, the situation of a win and yaku and fu, the recorder, checking of chankan, the game runner (directly / while checking against the legal actions), games with the bundled players (the same id with the same seed), evaluation, the arena, and the ways of paying and ending that a ruleset can choose | The results written out by Python in js/testdata (35 games: 20 of N-tile mahjong, four-player and three-player games of 13-tile mahjong, 13 on constructed walls; 1,319 decision points, 73 wins, 8,353 evaluated points; 1,200 ways for a round to end; 27 games of the bundled players). The ruleset 2.0 part is js/testdata/v2.json and js/testdata/games2.jsonl (52 rulesets, 12 games, 18 games of the bundled players) |
+| js/test_ruleset2.js | The check, the normal form, the id, the id without time and the error sentences of ruleset 2.0; reading JSON | The answers written out by Python in js/testdata/rs2.json (4,000 cases made by applying mutations — removing an item, replacing a value, adding one, adding an unknown — to the 51 bundled 2.0 rulesets and 2 samples, and 22 cases of reading; tools/gen_js_rs2_testdata.py) |
+| js/test_rulegen2.js | The program inside the page for making a format 2 ruleset (tools/rulegen2.html): the ids of the 51 templates, editing items, showing errors, the name, loading, the descriptions (every item and every value to choose has one), the examples (every one passes the check), the marks on items that cannot be written, that the rows stay when a part is switched off (enabled), that the check does not pass while a field cannot be read (run on a stand-in for a browser; the look is not checked) | The bundled 2.0 rulesets (js/bundled2.js) |
 
 The test data are made from the Python implementation by `python3 tools/gen_js_testdata.py`.
 

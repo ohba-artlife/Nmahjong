@@ -887,11 +887,12 @@ class TestKansai(unittest.TestCase):
         self.assertNotIn("unknown", R.find(name="tenhou-3p"))
 
     def test_O56_nuki_options_not_enforced(self):
-        """抜く牌を手に残すのを止める設定（forbid_keep＝true）と抜きドラの責任払い（pao＝true）は、進行役が従えない設定として知らせる。"""
+        """抜きドラの責任払い（pao＝true）は、進行役が従えない設定として知らせる。
+        抜く牌を手に残すのを止める設定（forbid_keep＝true）には、2.0.0 から従う（知らせない。動きは tests/test_ruleset2.py）。"""
         b = "tenhou-3p"
         self.assertEqual(D.unsupported(R.find(name=b)), [])
-        for k, v in (("forbid_keep", True), ("pao", True)):
-            self.assertTrue(any(k in u for u in D.unsupported(rule(b, **{"game_rules__nuki__" + k: v}))), k)
+        self.assertTrue(any("pao" in u for u in D.unsupported(rule(b, game_rules__nuki__pao=True))))
+        self.assertEqual(D.unsupported(rule(b, game_rules__nuki__forbid_keep=True)), [])
         self.assertEqual([r["name"] for r in R.bundled() if D.unsupported(r)], [])
 
     def test_O57_reserved_replacements(self):

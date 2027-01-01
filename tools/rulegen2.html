@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nmahjong ルール生成（形式 2）</title>
+<style>
+  :root { --bg:#fafafa; --fg:#222; --mute:#666; --line:#ddd; --acc:#2a6; --warn:#c33; --chg:#fff3c4; }
+  body { margin:0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
+  header { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:8px 16px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; z-index:2; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:16px; padding:16px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0,1fr); } aside { position:static; } td.k { word-break:break-all; } }
+  header select { max-width: calc(100vw - 110px); }
+  details { background:#fff; border:1px solid var(--line); border-radius:6px; margin-bottom:10px; }
+  summary { padding:8px 12px; cursor:pointer; font-weight:600; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  td { padding:4px 8px; border-top:1px solid #f0f0f0; vertical-align:top; }
+  td.k { width:42%; overflow-wrap:anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; }
+  td.k small { display:block; color:var(--mute); font-family: system-ui, sans-serif; font-size:11.5px; white-space:pre-line; overflow-wrap:anywhere; }
+  td.k .why { color:var(--warn); font-family: system-ui, sans-serif; font-size:11.5px; }
+  tr.nowrite td { background:#f4f4f4; } tr.nowrite td.k { color:#999; } tr.nowrite td.k small { color:#aaa; } tr.nowrite input, tr.nowrite select { opacity:.55; }
+  .ex { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; } .ex button { font-size:11.5px; padding:1px 8px; border-color:#bbb; color:#345; }
+  tr.changed td { background:var(--chg); }
+  input[type=text], input[type=number], select, textarea { font: inherit; padding:3px 6px; border:1px solid #bbb; border-radius:4px; max-width:100%; }
+  input[type=number] { width:9em; } input[type=text] { width:95%; } textarea { width:95%; min-height:2.4em; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:12px; }
+  aside { position:sticky; top:56px; align-self:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; margin-bottom:10px; }
+  .id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:11.5px; word-break:break-all; }
+  .err { color:var(--warn); white-space:pre-wrap; }
+  .ok { color:var(--acc); }
+  button { font:inherit; padding:5px 12px; border:1px solid #999; border-radius:4px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .diff { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:11.5px; max-height:40vh; overflow:auto; }
+  .muted { color:var(--mute); }
+  #filter { width:14em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nmahjong ルール生成（形式 2）</h1>
+  <label>雛形 <select id="base"></select></label>
+  <label title="雛形の名前。内容を変えると自動で -custom が付く">名前（自動） <input id="name" type="text" style="width:17em; background:#f3f3f3" readonly tabindex="-1"></label>
+  <label title="名前の最後に足す文字（店の名前など。英小文字・数字・ハイフン）。空でもよい">追記 <input id="suffix" type="text" style="width:9em" placeholder="例：tokyo"></label>
+  <label>牌表 <select id="tileset"></select></label>
+  <label>絞り込み <input id="filter" type="text" placeholder="furiten, timing …"></label>
+  <label><input id="onlyChanged" type="checkbox"> 書いてある項目だけ</label>
+  <input id="file" type="file" accept=".json" style="display:none">
+  <button id="load">読み込み…</button>
+  <a href="rulegen.html" style="font-size:12.5px">形式 1.x の画面</a>
+</header>
+<main>
+  <section id="form"></section>
+  <aside>
+    <div class="card">
+      <div><b>id</b> <span id="status" class="ok"></span></div>
+      <div class="id" id="id">—</div>
+      <div class="muted" style="font-size:12px">時間を除いた id：<span class="id" id="idt">—</span></div>
+      <div class="muted" id="fname" style="word-break:break-all"></div>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap">
+        <button class="primary" id="download">ダウンロード</button>
+        <button id="copy">JSON をコピー</button>
+        <button id="reset">雛形に戻す</button>
+      </div>
+      <div class="err" id="namewarn"></div>
+      <div class="err" id="errors"></div>
+    </div>
+    <div class="card">
+      <b>対局を進めるプログラムが、まだ従わない設定</b> <span class="muted">ルールとしては書ける</span>
+      <div id="unsup" style="font-size:12.5px; margin-top:4px"></div>
+    </div>
+    <div class="card">
+      <b>不明の印（unknown）</b> <span class="muted">出典に無い項目の道筋（/game_rules/… の形）、1 行 1 つ。id に含まれる</span>
+      <textarea id="unknown" style="min-height:4em"></textarea>
+      <b>出典（meta.source）</b> <span class="muted">id に含まれない</span>
+      <input id="source" type="text">
+      <b>注記（meta.note）</b>
+      <textarea id="note"></textarea>
+    </div>
+    <div class="card">
+      <b>雛形との差分</b> <span id="diffCount" class="muted"></span>
+      <div class="diff" id="diff"></div>
+    </div>
+  </aside>
+</main>
+<script src="../js/nmahjong.js"></script>
+<script src="../js/bundled.js"></script>
+<script src="../js/bundled2.js"></script>
+<script src="../js/nmahjong-ruleset2.js"></script>
+<script src="../js/nmahjong-game.js"></script>
+<script>
+(function () {
+  const NM = window.NMAHJONG, B = window.NMAHJONG_BUNDLE, B2 = window.NMAHJONG_BUNDLE2, R2 = window.NMAHJONG_RULESET2, G = window.NMAHJONG_GAME, UI = R2.ui;
+  const D = B.defaults, DESC = B.descriptions;
+  const $ = id => document.getElementById(id);
+  const copy = v => JSON.parse(JSON.stringify(v));
+  const TOP_EDITABLE = ["players", "hand_size", "length", "rounds_total", "winds"];
+  const CLS = { D: "既定", M: "必須", P: "部品", X: "定めない" };
+  const NULLABLE = ["end.cold_points", "end.max_honba", "game_rules.flow.max_kans_per_player", "game_rules.scoring.limits.kazoe_from", "game_rules.scoring.shibari.from_honba"];
+  const GROUPS = [["game_rules.furiten", "フリテン（§3.1）"], ["game_rules.claims", "鳴き・ロンが重なった時（§3.2）"], ["game_rules.penalties", "罰（§3.3）"],
+    ["game_rules.dora", "ドラの決め方（§3.4）"], ["game_rules.flow", "親流し"], ["game_rules.nuki", "抜きの細目"], ["game_rules.scoring", "本場の内訳・固定の符"], ["game_rules.yaku", "常に役牌の風牌"],
+    ["settlement", "参加費・場所代、祝儀の上限（§3.6）"], ["timing", "時間（§4）"], ["manners", "マナー（§5。id に入らない）"], ["extensions", "拡張（§1.6）"]];
+  const DESC2 = UI.desc2;
+  let base = null, baseNorm = null, cur = null, rows = [], baseName = "", baseId = null, probeTimer = null, lastView = {};
+  const badInput = new Set();                         // 読めない文字が入ったままの欄（ある間は NG。前の値のまま OK と見せない）
+
+  function tilesetLabel(ts) { return ts.name + "  " + ts.tiles.length + " 枚  " + ts.id.slice(7, 15); }
+  function init() {
+    const bsel = $("base");
+    for (const rs of B2.rulesets) bsel.appendChild(new Option(rs.name + "  — " + (rs.meta && rs.meta.note ? rs.meta.note.slice(0, 40) : ""), rs.id));
+    const tsel = $("tileset");
+    for (const ts of B.tilesets) tsel.appendChild(new Option(tilesetLabel(ts), ts.id));
+    bsel.value = (B2.rulesets.find(r => r.name === "tenhou-4p-hanchan-red") || B2.rulesets[0]).id;
+    bsel.addEventListener("change", loadBase);
+    tsel.addEventListener("change", () => { const ts = B.tilesets.find(t => t.id === tsel.value); cur.tileset = { name: ts.name, id: ts.id }; refresh(); });
+    $("suffix").addEventListener("input", refresh);
+    $("unknown").addEventListener("input", () => { const v = $("unknown").value.split("\n").map(s => s.trim()).filter(Boolean); if (v.length) cur.unknown = v; else delete cur.unknown; refresh(); });
+    $("source").addEventListener("input", metaChanged); $("note").addEventListener("input", metaChanged);
+    $("filter").addEventListener("input", applyFilter); $("onlyChanged").addEventListener("change", applyFilter);
+    $("download").addEventListener("click", download);
+    $("copy").addEventListener("click", () => navigator.clipboard.writeText(JSON.stringify(finalized(), null, 1)));
+    $("reset").addEventListener("click", loadBase);
+    $("load").addEventListener("click", () => $("file").click());
+    $("file").addEventListener("change", ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(txt => { try { loadText(txt); } catch (e) { alert("読み込めない: " + e.message); } ev.target.value = ""; }); });
+    loadBase();
+  }
+  /* ファイルを読む：形式 2 のファイルだけ（1.x のファイルは、コマンド ruleset convert で変換してから）。 */
+  function loadText(txt) {
+    const rs = R2.loads(txt);
+    if (!rs || rs.version !== "2") throw new Error("形式 2 のルールのファイルではない（1.x のファイルは、python -m nmahjong ruleset convert で変換してから読む）");
+    R2.normalForm(rs);
+    try { UI.legacyView(rs); } catch (e) {            // 引き継ぐ項目が形にならないファイルは、項目の行を作れないので断る（検査の文を見せる）
+      let msg = e.message; try { R2.validate(rs, false); } catch (e2) { msg = e2.message; }
+      throw new Error("このファイルは、画面で直せない形です。先にファイルを直してください：\n" + msg.split("; ").join("\n"));
+    }
+    setCurrent(rs);
+  }
+  function metaChanged() {
+    const s = $("source").value.trim(), n = $("note").value.trim();
+    const keep = {};
+    for (const k of ["spec"]) if (cur.meta && k in cur.meta) keep[k] = cur.meta[k];
+    if (s) keep.source = s; if (n) keep.note = n;
+    if (Object.keys(keep).length) cur.meta = keep; else delete cur.meta;
+    refresh();
+  }
+  function loadBase() { setCurrent(B2.rulesets.find(r => r.id === $("base").value)); }
+  function setCurrent(rs) {
+    base = copy(rs); baseNorm = R2.normalForm(base);
+    cur = copy(rs); delete cur.id;
+    if (cur.meta) { delete cur.meta.converted_from; delete cur.meta.supersedes; if (Array.isArray(cur.meta.source)) cur.meta.source = cur.meta.source.join(" ／ "); if (!Object.keys(cur.meta).length) delete cur.meta; }
+    baseName = String(cur.name === undefined || cur.name === null ? "" : cur.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); $("suffix").value = "";      // 名前の形（英小文字・数字をハイフンでつなぐ）に合わせる
+    try { baseId = R2.computeId(cur); } catch (e) { baseId = null; }
+    if (![...$("tileset").options].some(o => o.value === cur.tileset.id)) $("tileset").appendChild(new Option(cur.tileset.name + "  （一覧に無い牌表）  " + cur.tileset.id.slice(7, 15), cur.tileset.id));
+    $("tileset").value = cur.tileset.id;
+    $("unknown").value = (cur.unknown || []).join("\n");
+    $("source").value = (cur.meta && cur.meta.source) || ""; $("note").value = (cur.meta && cur.meta.note) || "";
+    buildForm();
+    refresh();
+  }
+  function enumFor(path) {
+    const parts = path.split("."); const key = parts[parts.length - 1]; const parent = parts.slice(-2).join(".");
+    return D.enum[parent] || D.enum[key] || null;
+  }
+  function isFreeOrPassthrough(path) {
+    return D.free_key_objects.some(p => path === p || path.startsWith(p + ".")) || D.passthrough.some(p => path === p || path.startsWith(p + "."));
+  }
+  function leafPaths(obj, prefix, out) {
+    for (const k of Object.keys(obj)) {
+      const p = prefix ? prefix + "." + k : k, v = obj[k];
+      if (isFreeOrPassthrough(p)) { out.push(p); continue; }
+      if (v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length) leafPaths(v, p, out);
+      else out.push(p);
+    }
+  }
+  function section(title, open) {
+    const det = document.createElement("details"); det.open = open;
+    const sm = document.createElement("summary"); sm.textContent = title; det.appendChild(sm);
+    const tbl = document.createElement("table"); det.appendChild(tbl); $("form").appendChild(det);
+    return tbl;
+  }
+  function buildForm() {
+    $("form").innerHTML = ""; rows = []; badInput.clear();
+    let view;
+    try { view = UI.legacyView(cur); lastView = view; } catch (e) { view = lastView; }      // 形にならない間も、行は消さない（直前の形の行を出したままにする）
+    let tbl = section("基本", true);
+    for (const p of TOP_EDITABLE) tbl.appendChild(row({ path: p, kind: null, legacy: true, value: cur[p] }));
+    for (const [title, sect] of [["wall_rules 山", "wall_rules"], ["game_rules 進行・役・点数（1.1.1 から引き継ぐ項目）", "game_rules"], ["end 終局（引き継ぐ項目）", "end"], ["settlement 精算（引き継ぐ項目）", "settlement"]]) {
+      tbl = section(title, sect !== "wall_rules");
+      const paths = [];
+      if (view[sect]) leafPaths(view[sect], sect, paths);
+      if (sect === "wall_rules") for (const k of ["rinshan_reserved", "kan_shrink"]) if (!paths.includes("wall_rules." + k)) paths.push("wall_rules." + k);
+      for (const p of paths) tbl.appendChild(row({ path: p, kind: null, legacy: true, value: UI.getAt(view, p) }));
+    }
+    const fr = UI.formRows();
+    for (const [pre, title] of GROUPS) {
+      const mine = fr.filter(r => r.path === pre || r.path.startsWith(pre + "."));
+      if (!mine.length) continue;
+      tbl = section("形式 2：" + title, true);
+      for (const r of mine) tbl.appendChild(row(r));
+    }
+  }
+  function describe(path) {
+    const parts = path.split("."); const sect = ["wall_rules", "game_rules", "end", "settlement"].includes(parts[0]) ? parts[0] : "top";
+    const rest = sect === "top" ? parts : parts.slice(1);
+    let desc = "";
+    for (let i = 0; i < rest.length && !desc; i++) desc = DESC[sect + "|" + rest.slice(i).join(".")] || "";
+    return desc;
+  }
+  /* 1 行を作る。r.legacy＝引き継ぐ項目（既定値を埋めた値を見せる）。それ以外は形式 2 の項目（書いていなければ、既定値か空）。 */
+  function row(r) {
+    const tr = document.createElement("tr");
+    const path = r.path;
+    const written = UI.getAt(cur, path);
+    const v = r.legacy ? r.value : (written !== undefined ? written : r.def);
+    const tdk = document.createElement("td"); tdk.className = "k";
+    const d2 = r.legacy ? null : DESC2[path];
+    let note = r.legacy ? describe(path) : (CLS[r.cls] + (r.cls === "D" ? "（書かない時：" + JSON.stringify(r.def) + "）" : r.cls === "P" ? "（書かない＝その部品は無い）" : r.cls === "X" ? "（書かない＝このルールは決めていない）" : ""));
+    if (d2) note = d2.d + (d2.o ? "\n" + Object.keys(d2.o).map(k => "・" + k + "＝" + d2.o[k]).join("\n") : "") + "\n" + note;      // 形式 2 の項目：説明、選ぶ値ごとの説明、種別
+    const small = document.createElement("small"); small.textContent = note;      // 読み込んだファイルの文字を、HTML として解釈させない
+    const why = document.createElement("div"); why.className = "why";
+    tdk.appendChild(document.createTextNode(path)); tdk.appendChild(small); tdk.appendChild(why);
+    const tdv = document.createElement("td");
+    let input, kind = r.kind;
+    const en = r.legacy ? enumFor(path) : r.options;
+    if (kind === "json" || (r.legacy && (isFreeOrPassthrough(path) || Array.isArray(v) || (v !== null && typeof v === "object") || v === undefined || v === null))) {
+      input = document.createElement("textarea"); input.value = v === undefined ? "" : JSON.stringify(v); kind = "json";
+      input.title = "JSON で書く（空にすると、その項目を書かない）";
+    } else if (kind === "bool" || typeof v === "boolean") { input = document.createElement("input"); input.type = "checkbox"; input.checked = !!v; kind = "bool"; }
+    else if (en && typeof v === "string") { input = document.createElement("select"); for (const o of en) input.appendChild(new Option(o, o)); input.value = v; kind = "enum"; }
+    else if (kind === "int" || typeof v === "number") { input = document.createElement("input"); input.type = "number"; input.step = "any"; input.value = v; kind = "number"; }
+    else { input = document.createElement("input"); input.type = "text"; input.value = v; kind = "text"; }
+    input.addEventListener(kind === "json" || kind === "text" || kind === "number" ? "input" : "change", () => onEdit(r, input, kind));
+    tdv.appendChild(input);
+    if (d2 && d2.ex) {                                // 見本：押すと、その値が入る（足す見本は、今ある入れ物にキーを足す）
+      const box = document.createElement("div"); box.className = "ex";
+      for (const ex of d2.ex) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = "見本：" + ex.label; b.title = ex.set.map(x => x[0] + (x[1] === undefined ? " を書かない" : " = " + JSON.stringify(x[1]))).join("\n");
+        b.addEventListener("click", () => {
+          const over = UI.applyExample(cur, ex, true);      // 今ある値を置き換える所があれば、先に確かめる
+          if (over.length && !window.confirm("今書いてある値を、見本の値で置き換えます：\n" + over.join("\n") + "\nよろしいですか")) return;
+          UI.applyExample(cur, ex); const y = window.scrollY; buildForm(); window.scrollTo(0, y); refresh(); });
+        box.appendChild(b);
+      }
+      tdv.appendChild(box);
+    }
+    tr.appendChild(tdk); tr.appendChild(tdv);
+    rows.push({ path, input, kind, tr, r, small, why });
+    return tr;
+  }
+  function onEdit(r, input, kind) {
+    const path = r.path;
+    let val;
+    try {
+      if (kind === "bool") val = input.checked;
+      else if (kind === "enum") val = input.value;
+      else if (kind === "number") {
+        if (input.value === "") {                     // 空：null を書ける項目は null、形式 2 の項目は「書かない」。それ以外は、空にできない
+          if (NULLABLE.includes(path)) val = null;
+          else if (!r.legacy) { UI.unsetAt(cur, path); input.style.borderColor = ""; badInput.delete(path); refresh(); return; }
+          else { input.style.borderColor = "var(--warn)"; badInput.add(path); refresh(); return; }
+        } else val = Number(input.value);
+      }
+      else if (kind === "json") { const s = input.value.trim(); if (s === "") { UI.unsetAt(cur, path); input.style.borderColor = ""; badInput.delete(path); refresh(); return; } val = R2.loads(s); }
+      else val = input.value;
+      input.style.borderColor = "";
+    } catch (e) { input.style.borderColor = "var(--warn)"; badInput.add(path); refresh(); return; }
+    badInput.delete(path);
+    if (!r.legacy && r.cls === "D" && JSON.stringify(val) === JSON.stringify(r.def)) UI.unsetAt(cur, path);      // 既定値と同じ値は、書かない
+    else UI.setAt(cur, path, val);
+    if (path.endsWith(".enabled") && val === false) {      // 使わないと決めた部分：下の項目は書けなくなるので、一緒に外す（残すと、形にならず行を作れない）
+      const par = path.slice(0, -".enabled".length), ok = () => { try { R2.validate(finalized()); return true; } catch (e) { return false; } };
+      if (!ok()) { const keep = copy(UI.getAt(cur, par)); UI.setAt(cur, par, { enabled: false }); if (!ok()) { let fine = true; try { UI.legacyView(cur); } catch (e) { fine = false; } if (!fine) UI.setAt(cur, par, keep); } }
+    }
+    if (path.endsWith(".enabled") || path === "players") { const y = window.scrollY; buildForm(); window.scrollTo(0, y); }      // 従う項目が現れる／消えるので作り直す
+    refresh();
+  }
+  function autoName() {
+    let changed = false;
+    try { changed = R2.computeId(cur) !== baseId; } catch (e) { changed = true; }
+    const sfx = $("suffix").value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const parts = [];
+    if (baseName) parts.push(baseName);
+    if (changed && !/(^|-)custom(-|$)/.test(baseName)) parts.push("custom");
+    if (sfx) parts.push(sfx);
+    const name = parts.join("-");
+    if (name) cur.name = name; else delete cur.name;
+    $("name").value = name;
+  }
+  function finalized() { return R2.finalize(cur); }
+  function nameClash(fin) { return !!(fin && cur.name && B2.rulesets.some(r => r.name === cur.name && r.id !== fin.id)); }
+  function refresh() {
+    let fin = null, err = "";
+    autoName();
+    try { fin = finalized(); R2.validate(fin); } catch (e) { err = e.message; }
+    if (badInput.size) err = Array.from(badInput).sort().map(p => "/" + p.split(".").join("/") + ": 欄の文字を読めない（前の値のまま。直すか、空にする）").join("; ") + (err ? "; " + err : "");
+    $("errors").textContent = err.split("; ").join("\n");
+    $("status").textContent = err ? "NG" : "OK"; $("status").className = err ? "err" : "ok";
+    $("id").textContent = fin && !err ? fin.id : "—";      // 検査を通らないルールの id・ファイル名は出さない（正しい id に見えてしまうため）
+    let idt = "—"; if (!err) try { idt = R2.idWithoutTime(cur); } catch (e) { /* 正規形にならない時は出さない */ }
+    $("idt").textContent = idt;
+    $("fname").textContent = fin && !err && cur.name ? UI.filename(fin) : "";
+    const clash = nameClash(fin);
+    $("namewarn").textContent = clash ? `名前「${cur.name}」は同梱のルールと同じですが、内容（id）が違います。追記欄に文字を足してください` : "";
+    $("download").disabled = $("copy").disabled = !!clash || !!err;
+    $("download").style.opacity = $("copy").style.opacity = (clash || err) ? "0.5" : "";
+    $("name").style.borderColor = clash ? "var(--warn)" : "";
+    const box = $("unsup"); box.textContent = "";
+    if (fin && !err) {
+      let us = [];
+      try { us = G.dealer.unsupported(fin); } catch (e) { us = ["（確かめられない：" + e.message + "）"]; }
+      if (!us.length) { const d = document.createElement("div"); d.className = "ok"; d.textContent = "ありません（全部従えます）"; box.appendChild(d); }
+      for (const u of us) { const d = document.createElement("div"); d.textContent = u; box.appendChild(d); }
+    } else { const d = document.createElement("div"); d.className = "muted"; d.textContent = "検査を通ってから出ます"; box.appendChild(d); }
+    let d = [];
+    try { d = UI.diffNormal(baseNorm, R2.normalForm(cur)); } catch (e) { d = []; }
+    $("diffCount").textContent = d.length ? `${d.length} 件` : "なし";
+    $("diff").innerHTML = "";
+    for (const [k, a, b] of d) { const div = document.createElement("div"); const bb = document.createElement("b"); bb.textContent = k; div.appendChild(bb); div.appendChild(document.createTextNode(": " + (a === undefined ? "（なし）" : JSON.stringify(a)) + " → " + (b === undefined ? "（なし）" : JSON.stringify(b)))); $("diff").appendChild(div); }
+    const changed = d.map(x => x[0]);
+    for (const r of rows) r.tr.classList.toggle("changed", changed.some(c => c === r.path || c.startsWith(r.path + ".") || r.path.startsWith(c + ".")));
+    applyFilter();
+    if (!err) { clearTimeout(probeTimer); probeTimer = setTimeout(probeNow, 200); }      // 書けない値の調べは、打ち終わってから（検査を何十回か回すため）
+  }
+  /* 今のルールで書けない値に、印を付ける。書ける値が 1 つも無い項目は、欄を薄くして止め、理由を出す。検査を通っている時だけ調べる。 */
+  function probeNow() {
+    clearTimeout(probeTimer); probeTimer = null;
+    let u = {};
+    try { u = UI.unwritable(cur); } catch (e) { return; }
+    const short = m => m.split("; ").map(x => x.replace(/^\/[^:]*: /, "")).filter((x, i, a) => a.indexOf(x) === i).join("／");
+    for (const r of rows) {
+      if (r.r.legacy || r.r.cls !== "D" || (r.r.kind === "json" && !(DESC2[r.path] && DESC2[r.path].probe))) continue;
+      const info = u[r.path], all = !!(info && info.all);
+      r.tr.classList.toggle("nowrite", all);
+      r.input.disabled = all;
+      if (r.kind === "number") {
+        if (all) { r.input.value = ""; r.input.placeholder = "書けない"; }
+        else { r.input.placeholder = ""; if (r.input.value === "" && UI.getAt(cur, r.path) === undefined) r.input.value = r.r.def; }
+      }
+      if (r.kind === "enum") for (const o of r.input.options) o.text = o.value + (info && !all && info.bad[JSON.stringify(o.value)] ? "（今は選べない）" : "");
+      r.why.textContent = !info ? "" : all ? "このルールでは書けない：" + short(Object.values(info.bad)[0])
+        : "今は選べない値：" + Object.keys(info.bad).map(k => JSON.parse(k) + "（" + short(info.bad[k]) + "）").join("、");
+    }
+  }
+  function applyFilter() {
+    const q = $("filter").value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const only = $("onlyChanged").checked;
+    for (const r of rows) {
+      const hit = !q.length || q.some(w => r.path.toLowerCase().includes(w) || (r.small.textContent || "").toLowerCase().includes(w));
+      const has = r.r.legacy ? true : UI.getAt(cur, r.path) !== undefined;
+      r.tr.style.display = hit && (!only || has) ? "" : "none";
+    }
+  }
+  function download() {
+    let fin; try { fin = finalized(); R2.validate(fin); } catch (e) { alert("直してから: " + e.message); return; }
+    if (nameClash(fin)) { alert("同梱のルールと同じ名前で内容が違います。追記欄に文字を足してください"); return; }
+    const blob = new Blob([JSON.stringify(fin, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = UI.filename(fin); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  window.NM_RULEGEN2 = { get cur() { return cur; }, finalized, loadText, rows: () => rows, onEdit, probeNow };
+  init();
+})();
+</script>
+</body>
+</html>

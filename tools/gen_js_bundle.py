@@ -11,7 +11,29 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-from nmahjong import ruleset as R, tileset as TS  # noqa: E402
+from nmahjong import ruleset as R, ruleset2 as R2, tileset as TS  # noqa: E402
+
+
+def v2_defaults():
+    """ruleset 2.0 だけにある節（フリテン・重なり・罰・時間・参加費・祝儀の上限）と、ドラの決め方の変種（dora）の既定値の表。
+    JS 版は 2.0 の正規形を作らない。2.0 のファイルを「対局を動かす形」にする時、この表で既定値と等しい値だけを取り除く。
+    形：項目名 → {"d": 既定値（あれば）, "f": 中の項目の表（決まったキーの入れ物の時）}。"""
+    def tree(node):
+        out = {}
+        for k, (kind, child, default) in node["f"].items():
+            e = {}
+            if kind == "D":
+                e["d"] = R2.norm(child, default, "/" + k)
+            if child["t"] == "obj":
+                e["f"] = tree(child)
+            if e:
+                out[k] = e
+        return out
+    out = {k: tree(node) for k, node in R2.NEW_GR.items()}
+    out["dora"] = tree(R2.DORA_NEW)
+    out["timing"] = tree(R2.TIMING)
+    out["settlement"] = tree(R2.SETTLEMENT_NEW)
+    return out
 
 
 def descriptions():
@@ -88,6 +110,7 @@ def main():
         "yaku_tables": R.YAKU_TABLES,
         "tilesets": TS.bundled(), "rulesets": R.bundled(),
         "descriptions": descriptions(),
+        "v2_defaults": v2_defaults(),
     }
     os.makedirs(os.path.join(ROOT, "js"), exist_ok=True)
     with open(os.path.join(ROOT, "js", "bundled.js"), "w", encoding="utf-8") as f:

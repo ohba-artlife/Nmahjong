@@ -34,7 +34,7 @@ def base_points(fu: int, han: int, yakuman: int, sc: dict) -> int:
     if han >= 5:
         return 2000
     if not sc["fu"]["enabled"]:
-        fu = 20
+        fu = sc.get("fixed_fu", 20)                 # 2.0：scoring.fixed_fu（書かない＝20）
     b = fu * (2 ** (han + 2))
     if b >= 2000 or (sc["mangan_round_up"] and b >= 1920):
         return 2000

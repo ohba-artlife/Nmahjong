@@ -11,6 +11,7 @@
 |---|---|
 | [spec/tileset.md](spec/tileset.md) | 1 tileset |
 | [spec/ruleset.md](spec/ruleset.md) | 2 ruleset (the list of bundled rulesets is in §7) |
+| [spec/ruleset-2.0.md](spec/ruleset-2.0.md) | 2 ruleset, format 2.0 (items added for furiten, overlapping calls, penalties, time, manners and entry fees; conversion from 1.x; which settings the bundled game runner follows) |
 | [spec/wall.md](spec/wall.md) | 3 wall |
 | [spec/record.md](spec/record.md) | 4 record |
 | [spec/annotation.md](spec/annotation.md) | 5 annotation |

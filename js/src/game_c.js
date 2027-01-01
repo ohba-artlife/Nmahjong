@@ -240,11 +240,13 @@
       }
     }
     let firstDrawDone = false, kanI = 0, rinI = 0, doraI = 0;
+    let lastAct = null;                 // 直前のカン・抜き（補充のツモが、どちらの補充かを見分ける）
     const rin = wr.rinshan;
     const di = wr.dora_indicator || [];
     evs.forEach((e, i) => {
       const t = e.t, q = `${p}.events[${i}]`;
       let exp;
+      if (t === "kan" || t === "nuki") lastAct = t;
       if (t === "dora") {
         if (doraI < di.length) exp = order[liveEnd0 + di[doraI]];
         else {
@@ -266,7 +268,8 @@
             let shrink = true;
             if (rinI < rin.length) { exp = order[liveEnd0 + rin[rinI]]; rinI += 1; shrink = !wr.rinshan_reserved; }
             else { exp = order[liveEnd - 1]; warn(`${q}: 嶺上 ${rin.length} 枚を超えたので海底側から`); }
-            if (shrink) liveEnd -= 1;
+            if (wr.kan_shrink && lastAct === "kan") liveEnd -= wr.kan_shrink;      // 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す枚数
+            else if (shrink) liveEnd -= 1;
           } else { err(`${q}: 嶺上の位置が足りない`); return; }
         } else {
           if (pos >= liveEnd) { err(`${q}: 山を引き切っている（X5）`); return; }
@@ -296,6 +299,7 @@
       opt = opt || {};
       this.rs = rs; this.ts = ts;
       this.norm = normalize(rs);
+      { const bad = reservedNegative(this.norm.wall_rules); if (bad) throw new ValidationError(bad); }      // 検査を通さずに渡されたルールでも、この牌山の形では対局を始めない（Issue #10）
       this.M = this.norm.players; this.N = this.norm.hand_size;
       this.checkLegal = opt.checkLegal === undefined ? true : opt.checkLegal;
       this.walls = {};
@@ -394,7 +398,7 @@
           if (r.open) a.open = true;
           this._legal(ev.who, this._riichiAt, "A", a);
           this._riichiAt = null;
-        } else this._legalSelf(ev, evs, at, { type: "discard", tile: ev.tile }, "B");
+        } else { this._mustNuki(ev.who, evs, at); this._legalSelf(ev, evs, at, { type: "discard", tile: ev.tile }, "B"); }
       } else if (t === "kan") {
         const a = { type: "kan", kind: ev.kind, tiles: numSort(ev.tiles || []) };
         if (ev.kind === "minkan") this._legal(ev.who, this._lastDiscardAt(evs), "C", a);
@@ -444,6 +448,13 @@
       }
       return actionKey(a);
     }
+    /* 抜く牌を捨てられないルール（nuki.forbid_keep）：抜ける手番（見送れない手番）で、抜かずに打牌していないか。 */
+    _mustNuki(seat, evs, at) {
+      const nk = this.norm.game_rules.nuki || {};
+      if (!(this.checkLegal && nk.enabled && nk.forbid_keep) || phaseOf(evs, at, seat) !== "A") return;
+      const legal = legalActions(this.rs, this.ts, this._obs(seat, at), "A");
+      if (legal.length && !legal.some(a => a.type === "pass")) throw new ValidationError(`seat ${seat} の打牌は合法手に無い（時点 ${at}。抜く牌を捨てられないルール：抜ける手番では、抜くか和了るしかない）`);
+    }
     _legalSelf(ev, evs, at, need, phase) {
       const seat = ev.who;
       const ph = phaseOf(evs, at, seat);
@@ -464,7 +475,11 @@
         if (rin === "live") { exp = this._pos < this._liveEnd ? order[this._pos] : null; this._pos += 1; }
         else {
           const liveEnd0 = order.length - wr.dead_wall;
-          if (this._rinI < rin.length) { exp = order[liveEnd0 + rin[this._rinI]]; shrink = wr.rinshan_reserved ? 0 : 1; }
+          if (this._rinI < rin.length) {
+            exp = order[liveEnd0 + rin[this._rinI]];
+            shrink = wr.rinshan_reserved ? 0 : 1;                         // 補充用に取ってある牌を使う間は、ツモれる牌は減らない
+            if (wr.kan_shrink && last.t === "kan") shrink = wr.kan_shrink;      // 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す
+          }
           else exp = order[this._liveEnd - 1];
           this._rinI += 1;
           this._liveEnd -= shrink;

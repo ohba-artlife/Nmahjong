@@ -1,0 +1,281 @@
+{
+ "format": "nmahjong-ruleset",
+ "version": "2",
+ "name": "akagi",
+ "tileset": {
+  "name": "mpsz",
+  "id": "sha256:781c016203b86de07c304efb702000c8136b6f706481cca11c2c49c0932842ae"
+ },
+ "players": 4,
+ "hand_size": 13,
+ "length": "east_south",
+ "winds": [
+  "E",
+  "S",
+  "W",
+  "N"
+ ],
+ "meta": {
+  "source": [
+   "漫画『アカギ』の鷲巣麻雀の牌：各牌 4 枚のうち 3 枚が透明で、誰の手にあっても全員に見える"
+  ],
+  "note": "透明牌の見え方だけを書いた見本。牌表は、各牌 4 枚のうち 3 枚に印 clear を付けたもの。対局のルールは同梱の jpml-wrc を借りた（原作のルールを写したものではない）。2 人ずつの組で打つこと、山を見ずに牌を引くことなど、卓の運びは書いていない。"
+ },
+ "wall_rules": {
+  "deal": "N_each_then_1_to_dealer",
+  "dead_wall": 14,
+  "dora_indicator": [
+   8
+  ],
+  "ura_indicator": [
+   9
+  ],
+  "kan_dora": [
+   6,
+   4,
+   2,
+   0
+  ],
+  "kan_ura": [
+   7,
+   5,
+   3,
+   1
+  ],
+  "rinshan": [
+   12,
+   13,
+   10,
+   11
+  ],
+  "break": {
+   "by": "dice"
+  }
+ },
+ "game_rules": {
+  "agari_form": "standard",
+  "marks": {
+   "clear": {
+    "effects": [
+     "visible"
+    ],
+    "visible_where": [
+     "hand"
+    ]
+   }
+  },
+  "mark_overrides": [],
+  "dora": {
+   "indicator": true,
+   "ura": true,
+   "kan": true,
+   "kan_ura": true,
+   "kan_timing": {
+    "ankan": "immediate",
+    "minkan": "immediate",
+    "kakan": "immediate"
+   },
+   "values": {
+    "indicator": 1,
+    "ura": 1,
+    "kan": 1,
+    "kan_ura": 1
+   }
+  },
+  "nuki": {
+   "enabled": false
+  },
+  "yaku": {
+   "base": "riichi-standard",
+   "overrides": {},
+   "chiitoi_four_of_kind": false
+  },
+  "nagashi_mangan": {
+   "enabled": false
+  },
+  "pao": {
+   "yakuman": [
+    "daisangen",
+    "daisuushii",
+    "suukantsu"
+   ],
+   "tsumo": "full",
+   "ron": "split",
+   "honba_kyotaku": "discarder",
+   "daiminkan_rinshan": false
+  },
+  "flow": {
+   "open_tanyao": true,
+   "atozuke": "allowed",
+   "kuikae": "forbidden",
+   "chi": true,
+   "ippatsu": true,
+   "riichi": {
+    "min_points": 1000,
+    "below_min": "forbidden",
+    "without_draw": true,
+    "on_houtei": true,
+    "ankan_after": "if_shape_unchanged",
+    "stick_at_end": "stays",
+    "stick_if_ronned": false
+   },
+   "open_riichi": {
+    "enabled": false
+   },
+   "renchan": {
+    "dealer_win": true,
+    "dealer_tenpai": true,
+    "all_noten": false,
+    "draw": false,
+    "by_bakaze": {}
+   },
+   "renchan_on_abort": true,
+   "ryukyoku": {
+    "nine_terminals": false,
+    "four_winds": false,
+    "four_kans": false,
+    "four_riichi": false,
+    "three_ron": false
+   },
+   "double_ron": false,
+   "triple_ron": "head",
+   "kyotaku_to": "kamicha",
+   "wareme": false,
+   "kokushi_ankan_chankan": true,
+   "ryuuiisou_requires_hatsu": false,
+   "chuuren_any_suit": true,
+   "max_kans": 4,
+   "pon": true,
+   "kan_kinds": [
+    "ankan",
+    "minkan",
+    "kakan"
+   ],
+   "max_kans_per_player": null,
+   "tenpai_declaration": "choice"
+  },
+  "scoring": {
+   "table": "standard",
+   "honba_points": 300,
+   "kyotaku_points": 1000,
+   "noten_penalty": 3000,
+   "mangan_round_up": true,
+   "round_to": 100,
+   "fu": {
+    "enabled": true,
+    "double_wind_pair": 2,
+    "rinshan_tsumo_fu": 2,
+    "chiitoi": "25fu_2han",
+    "open_pinfu_fu": 30,
+    "menzen_tsumo_pinfu": true,
+    "yakuhai_tanki_fu": 0
+   },
+   "limits": {
+    "sanbaiman_from": 11,
+    "kazoe_from": null,
+    "yakuman_base": 4,
+    "max_multiple": 1,
+    "stack_with_normal": false
+   },
+   "payment": "standard"
+  },
+  "penalties": {
+   "results": {
+    "chombo": {
+     "standard": {
+      "pay": {
+       "kind": "rank_points",
+       "value": 30
+      },
+      "replay": true,
+      "honba_increase": false,
+      "dealer_on_own": "stays",
+      "dealer_on_other": "stays",
+      "riichi_sticks": "returned"
+     }
+    }
+   },
+   "acts": {
+    "empty_call": {
+     "declared": [
+      {
+       "results": [
+        {
+         "kind": "agari_houki",
+         "scope": "this_hand"
+        }
+       ]
+      }
+     ]
+    },
+    "noten_riichi": {
+     "found": [
+      {
+       "results": [
+        {
+         "kind": "chombo",
+         "name": "standard",
+         "enforce": "at_exhaustive_draw"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "end": {
+  "tobi": {
+   "enabled": false
+  },
+  "negative_points": "continue",
+  "cold_points": null,
+  "extension": {
+   "enabled": false
+  },
+  "agari_yame": {
+   "enabled": false
+  },
+  "tenpai_yame": {
+   "enabled": false
+  },
+  "max_honba": null
+ },
+ "settlement": {
+  "start_points": 30000,
+  "return_points": 30000,
+  "unit": {
+   "name": "pt",
+   "points_per_unit": 1000,
+   "decimals": 1
+  },
+  "uma": [
+   15,
+   5,
+   -5,
+   -15
+  ],
+  "oka": "none",
+  "tie": "split",
+  "dealer_takes_all": false,
+  "chips": [],
+  "yakitori": {
+   "enabled": false
+  },
+  "external_points": [],
+  "payout": null,
+  "rounding": {
+   "score_to_1000": "none",
+   "remainder_to_top": false
+  }
+ },
+ "timing": {
+  "game": "none"
+ },
+ "unknown": [
+  "/end/tobi",
+  "/game_rules/dora/kan_timing",
+  "/game_rules/flow/tenpai_declaration"
+ ],
+ "id": "sha256:5da0e7e978e3a868e81c50c0233899d6f99355cc068ab0200167814d82ba5c37"
+}

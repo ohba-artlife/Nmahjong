@@ -182,7 +182,8 @@ def _remaining(norm: dict, K: int, st: State) -> int:
     used = 0 if rin == "live" else st.kans + sum(len(x) for x in st.nuki)
     if norm["wall_rules"].get("rinshan_reserved") and isinstance(rin, list):
         used = max(0, used - len(rin))              # 補充用に取ってある牌を使う間は、ツモれる牌は減らない
-    return live - N * M - st.draws - used
+    ks = norm["wall_rules"].get("kan_shrink") or 0  # 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す枚数
+    return live - N * M - st.draws - used - ks * st.kans
 
 
 def phase_of(evs: List[dict], at: int, seat: int) -> Optional[str]:
@@ -232,7 +233,9 @@ def observe(rec: dict, round_index: int, at: int, seat: int, rs: dict, ts: dict,
         "just_called": st.just_called[1]["kind"] if st.just_called and st.just_called[0] == seat else None,
         "just_called_tiles": list(st.just_called[1]["tiles"]) if st.just_called and st.just_called[0] == seat else None,
         "just_called_tile": st.just_called[1].get("called") if st.just_called and st.just_called[0] == seat else None,
-        "first_turn": (st.calls == 0 and not any(st.nuki) and sum(1 for d in st.discards[seat]) == 0),   # 抜きも鳴きと同じ扱い
+        # 抜きも鳴きと同じ扱い（2.0：nuki.breaks_first_turn が false のルールでは、抜きは数えない）
+        "first_turn": (st.calls == 0 and not (any(st.nuki) and (norm["game_rules"].get("nuki") or {}).get("breaks_first_turn", True))
+                       and sum(1 for d in st.discards[seat]) == 0),
         "ended": st.ended,
     }
     # フリテンの判定用：自分の最後の打牌より後に他家が出した牌（同巡フリテン）、立直より後に他家が出した牌（立直後フリテン）。
@@ -311,9 +314,10 @@ _KIND_SET = frozenset(_KIND_ORDER)
 _complete_cache: Dict[tuple, bool] = {}
 
 
-def _complete_kinds(kinds: tuple, meld_count: int, N: int) -> bool:
-    """牌種の列（並べ替え済みの組）が和了形か。同じ手を何度も聞かれるので結果を覚えておく。"""
-    key = (kinds, meld_count, N)
+def _complete_kinds(kinds: tuple, meld_count: int, N: int, four: bool = False) -> bool:
+    """牌種の列（並べ替え済みの組）が和了形か。同じ手を何度も聞かれるので結果を覚えておく。
+    four＝同じ牌 4 枚を 2 組の対子と数える七対子（yaku.chiitoi_four_of_kind）も和了形に数える。"""
+    key = (kinds, meld_count, N, four)
     hit = _complete_cache.get(key)
     if hit is not None:
         return hit
@@ -323,6 +327,8 @@ def _complete_kinds(kinds: tuple, meld_count: int, N: int) -> bool:
     if all(k in _KIND_SET for k in c) and len(kinds) == need * 3 + 2:      # エクストラ牌などは標準形に入らない
         if N == 13 and meld_count == 0:
             if len(c) == 7 and all(v == 2 for v in c.values()):
+                ok = True
+            elif four and len(kinds) == 14 and all(v in (2, 4) for v in c.values()):
                 ok = True
             elif set(c) == _YAO and len(kinds) == 14:
                 ok = True
@@ -341,11 +347,17 @@ def _complete_kinds(kinds: tuple, meld_count: int, N: int) -> bool:
     return ok
 
 
-def is_complete(ts: dict, tiles: List[int], meld_count: int, N: int) -> bool:
+def _four(rule) -> bool:
+    """ルール（正規形でも、その game_rules でも）が、4 枚使いの七対子を認めるか。"""
+    g = (rule or {}).get("game_rules", rule or {})
+    return bool((g.get("yaku") or {}).get("chiitoi_four_of_kind"))
+
+
+def is_complete(ts: dict, tiles: List[int], meld_count: int, N: int, four: bool = False) -> bool:
     """tiles（手牌＋和了牌、副露を除く）が和了形か。標準形＝(N−1)/3 − meld_count 面子＋雀頭。
     13 枚で副露なしなら七対子・国士も和了形。"""
     tl = ts["tiles"]
-    return _complete_kinds(tuple(sorted(tl[t]["kind"] for t in tiles)), meld_count, N)
+    return _complete_kinds(tuple(sorted(tl[t]["kind"] for t in tiles)), meld_count, N, four)
 
 
 def _almighty_tsumo(g: dict, ts: dict, hand: List[int], drawn: Optional[int], meld_count: int, N: int, riichi: bool) -> bool:
@@ -361,11 +373,11 @@ def _almighty_tsumo(g: dict, ts: dict, hand: List[int], drawn: Optional[int], me
         if "almighty" in r.get("effects", []) and w.get("how", "any") != "ron" and (w.get("state", "any") != "riichi" or riichi):
             rest = list(hand)
             rest.remove(drawn)
-            return bool(waits(ts, rest, meld_count, N))
+            return bool(waits(ts, rest, meld_count, N, _four(g)))
     return False
 
 
-def waits(ts: dict, hand: List[int], meld_count: int, N: int) -> Set[str]:
+def waits(ts: dict, hand: List[int], meld_count: int, N: int, four: bool = False) -> Set[str]:
     """手牌（3k+1 枚）に加えると和了形になる牌の種類。"""
     out = set()
     if len(hand) % 3 != 1:
@@ -376,12 +388,12 @@ def waits(ts: dict, hand: List[int], meld_count: int, N: int) -> Set[str]:
     if have is None:
         have = frozenset(t["kind"] for t in tl)
     for k in _KIND_ORDER:
-        if k in have and _complete_kinds(tuple(sorted(base + [k])), meld_count, N):
+        if k in have and _complete_kinds(tuple(sorted(base + [k])), meld_count, N, four):
             out.add(k)
     return out
 
 
-def tenpai_waits(ts: dict, hand: List[int], meld_count: int, N: int) -> Set[str]:
+def tenpai_waits(ts: dict, hand: List[int], meld_count: int, N: int, four: bool = False) -> Set[str]:
     """聴牌として数える待ち。waits のうち、自分の手牌（副露を除く）で 4 枚とも使っている牌種を除く。
     空なら聴牌ではない（自分で使い切った牌だけを待つ形は聴牌にしない。副露で使っている分は数えない）。"""
     tl = ts["tiles"]
@@ -393,7 +405,7 @@ def tenpai_waits(ts: dict, hand: List[int], meld_count: int, N: int) -> Set[str]
         total = {}
         for x in tl:
             total[x["kind"]] = total.get(x["kind"], 0) + 1
-    return {k for k in waits(ts, hand, meld_count, N) if held.get(k, 0) < total.get(k, 0)}
+    return {k for k in waits(ts, hand, meld_count, N, four) if held.get(k, 0) < total.get(k, 0)}
 
 
 # ---- 合法手 ------------------------------------------------------------------------------
@@ -462,9 +474,9 @@ def can_rob(norm: dict, ts: dict, obs: dict, kind: str, tile: int) -> bool:
             return False
         if len(hand) != 13 or {kind_of(ts, t) for t in hand + [tile]} != _YAO:
             return False
-    if not is_complete(ts, hand + [tile], len(melds), N):
+    if not is_complete(ts, hand + [tile], len(melds), N, _four(g)):
         return False
-    return not _furiten(ts, obs, waits(ts, hand, len(melds), N))
+    return not _furiten(ts, obs, waits(ts, hand, len(melds), N, _four(g)))
 
 
 def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) -> List[dict]:
@@ -486,6 +498,12 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
         return acts
     my_riichi = obs["riichi"][seat]
     remaining = obs["remaining"]
+    four = _four(g)
+    wr = norm["wall_rules"]
+    ks = wr.get("kan_shrink") or 0
+    rin = wr.get("rinshan")
+    supp_used = obs["kans"] + sum(len(x) for x in obs["nuki"])
+    reserved_left = bool(wr.get("rinshan_reserved")) and isinstance(rin, list) and supp_used < len(rin)   # 取り分けた補充の牌が残っている
     scores = obs["state"]["scores"]
 
     def kinds_count(tiles):
@@ -494,7 +512,7 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
     if phase == "A":
         drawn = obs["drawn"]
         # ツモ和了（和了形のみ）
-        if standard and (is_complete(ts, hand, len(melds), N) or _almighty_tsumo(g, ts, hand, drawn, len(melds), N, my_riichi)):
+        if standard and (is_complete(ts, hand, len(melds), N, four) or _almighty_tsumo(g, ts, hand, drawn, len(melds), N, my_riichi)):
             acts.append({"type": "tsumo"})
         # 九種九牌
         if standard and fl["ryukyoku"]["nine_terminals"] and obs["first_turn"] and not melds:
@@ -503,18 +521,19 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
                 acts.append({"type": "draw_declare", "reason": "nine_terminals"})
         # 抜き（海底では不可：抜くと嶺上から 1 枚補うので、ツモれる牌が残っていないと抜けない。カンと同じ）
         nk = g["nuki"]
-        if nk["enabled"] and remaining >= 1:
+        # 2.0：kan_shrink のあるルールは、取り分けた補充の牌がある間だけ。nuki.on_last_draw なら、残り 0 枚でも抜ける
+        if nk["enabled"] and (remaining >= 1 or (nk.get("on_last_draw") and reserved_left)) and (not ks or reserved_left):
             for t in sorted(set(hand)):
                 if kind_of(ts, t) in nk["tiles"]:
                     acts.append({"type": "nuki", "tile": t})
         # カン（海底では不可、最大回数）
         my_kans = sum(1 for m in melds if m["kind"] in ("ankan", "minkan", "kakan"))
         per_ok = fl["max_kans_per_player"] is None or my_kans < fl["max_kans_per_player"]
-        can_kan = remaining >= 1 and obs["kans"] < fl["max_kans"] and per_ok
+        can_kan = remaining >= max(1, ks) and obs["kans"] < fl["max_kans"] and per_ok and (not ks or reserved_left)
         if can_kan:
             c = kinds_count(hand) if "ankan" in fl["kan_kinds"] else {}
             for k, v in c.items():
-                if v == 4:
+                if v == 4 and k in _KIND_SET:      # エクストラの牌（数牌・字牌でない牌。花牌など）は、カンできない
                     tiles = sorted(t for t in hand if kind_of(ts, t) == k)
                     if my_riichi:
                         mode = fl["riichi"]["ankan_after"]
@@ -525,14 +544,14 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
                         if mode == "if_shape_unchanged" and standard:
                             before = [t for t in hand if t != drawn]
                             after = [t for t in hand if kind_of(ts, t) != k]
-                            if waits(ts, before, len(melds), N) != waits(ts, after, len(melds) + 1, N):
+                            if waits(ts, before, len(melds), N, four) != waits(ts, after, len(melds) + 1, N, four):
                                 continue
                     acts.append({"type": "kan", "kind": "ankan", "tiles": tiles})
             for m in (melds if "kakan" in fl["kan_kinds"] else []):
                 if m["kind"] == "pon":
                     pk = kind_of(ts, m["tiles"][0])
                     for t in sorted(set(hand)):
-                        if kind_of(ts, t) == pk:
+                        if kind_of(ts, t) == pk and pk in _KIND_SET:      # エクストラの牌は、加槓もできない
                             if my_riichi and (drawn is None or t != drawn):
                                 continue
                             acts.append({"type": "kan", "kind": "kakan", "tiles": sorted(m["tiles"] + [t])})
@@ -551,19 +570,31 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
                     seen.add(key)
                     rest = list(hand)
                     rest.remove(t)
-                    ws = waits(ts, rest, len(melds), N)
-                    if not tenpai_waits(ts, rest, len(melds), N):
+                    ws = waits(ts, rest, len(melds), N, four)
+                    if not tenpai_waits(ts, rest, len(melds), N, four):
                         continue
-                    if not rr["furiten_riichi"] and _furiten(ts, obs, ws):
+                    # フリテン立直：立直の牌を切った後の待ちが、自分の河（その牌を含む）にあるか。同巡の見送りは、自分が切れば消えるので数えない
+                    if not rr["furiten_riichi"] and (ws & ({kind_of(ts, x) for x in obs["discards"][seat]} | {kind_of(ts, t)})):
                         continue
                     acts.append({"type": "riichi", "tile": t})
                     if fl["open_riichi"]["enabled"]:
                         acts.append({"type": "riichi", "tile": t, "open": True})
+        if nk["enabled"] and nk.get("forbid_keep"):
+            # 抜く牌を手に残せないルール：抜ける時は、抜く（か、和了る）しかない。抜く牌を切る立直もできない
+            if any(a["type"] == "nuki" for a in acts):
+                return [a for a in acts if a["type"] in ("tsumo", "nuki")]
+            acts = [a for a in acts if not (a["type"] == "riichi" and kind_of(ts, a["tile"]) in nk["tiles"])]
         acts.append({"type": "pass"})
         return acts
 
     if phase == "B":
-        return _discards(ts, obs, norm, hand, my_riichi)
+        out = _discards(ts, obs, norm, hand, my_riichi)
+        nk = g.get("nuki") or {}
+        if nk.get("enabled") and nk.get("forbid_keep"):
+            keep = [a for a in out if kind_of(ts, a["tile"]) not in nk["tiles"]]
+            if keep:                    # 抜く牌は捨てられない（ほかに切れる牌が 1 枚も無い時だけ、切れる）
+                out = keep
+        return out
 
     # phase C：他家の打牌への反応
     ld = obs["last_discard"]
@@ -572,11 +603,11 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
     tile = ld["tile"]
     k = kind_of(ts, tile)
     # ロン（和了形・フリテンでない）
-    if standard and is_complete(ts, hand + [tile], len(melds), N):
-        ws = waits(ts, hand, len(melds), N)
+    if standard and is_complete(ts, hand + [tile], len(melds), N, four):
+        ws = waits(ts, hand, len(melds), N, four)
         if not _furiten(ts, obs, ws):
             acts.append({"type": "ron"})
-    if remaining >= 1 and not my_riichi:
+    if remaining >= 1 and not my_riichi and k in _KIND_SET:      # エクストラの牌（花牌など）は、ポン・カン・チーできない
         same = sorted(t for t in hand if kind_of(ts, t) == k)
         if len(same) >= 2 and fl["pon"]:
             # ポン：赤の有無で候補が変わり得るので、組み合わせを種類（印）で区別
@@ -591,7 +622,7 @@ def legal_actions(rs: dict, ts: dict, obs: dict, phase: Optional[str] = None) ->
                     if _call_leaves_discard(ts, norm, hand, "pon", tile, tiles):
                         acts.append({"type": "pon", "tiles": tiles})
         my_kans = sum(1 for m in melds if m["kind"] in ("ankan", "minkan", "kakan"))
-        if (len(same) >= 3 and obs["kans"] < fl["max_kans"] and "minkan" in fl["kan_kinds"]
+        if (len(same) >= 3 and obs["kans"] < fl["max_kans"] and "minkan" in fl["kan_kinds"] and remaining >= max(1, ks) and (not ks or reserved_left)
                 and (fl["max_kans_per_player"] is None or my_kans < fl["max_kans_per_player"])):
             acts.append({"type": "kan", "kind": "minkan", "tiles": sorted(same[:3] + [tile])})
         if fl["chi"] and _is_number(k) and ld["who"] == (seat - 1) % M:

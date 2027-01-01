@@ -231,9 +231,10 @@
     if (typeof require === "function") { try { D = require("./bundled.js").defaults; return D; } catch (e) { /* fallthrough */ } }
     throw new ValidationError("既定値（defaults）が読み込まれていない。bundled.js を読むか setDefaults を呼ぶ");
   }
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);      // 自分のキーだけを見る（constructor・toString など、元からある名前を拾わない）
   function enabledExtra(path, key, given) {
     const d = defaults();
-    if (d.enabled_defaults[path] && given.enabled === true) return key in d.enabled_defaults[path];
+    if (d.enabled_defaults[path] && given.enabled === true) return own(d.enabled_defaults[path], key);
     return path === "settlement.uma";
   }
   function merge(def, given, path, errors) {
@@ -243,15 +244,15 @@
       if (!isObj(given)) { errors.push(path + ": オブジェクトであるべき"); return deepCopy(def); }
       if (d.free_key_objects.includes(path)) return deepCopy(given);
       const out = {};
-      for (const k of Object.keys(def)) out[k] = (k in given) ? merge(def[k], given[k], path + "." + k, errors) : deepCopy(def[k]);
+      for (const k of Object.keys(def)) out[k] = own(given, k) ? merge(def[k], given[k], path + "." + k, errors) : deepCopy(def[k]);
       for (const k of Object.keys(given)) {
-        if (!(k in def)) {
+        if (!own(def, k)) {
           const opt = d.optional_keys || {};
-          if ((path + "." + k) in opt) { if (JSON.stringify(given[k]) !== JSON.stringify(opt[path + "." + k])) out[k] = deepCopy(given[k]); }
+          if (own(opt, path + "." + k)) { if (JSON.stringify(given[k]) !== JSON.stringify(opt[path + "." + k])) out[k] = deepCopy(given[k]); }
           else if (path === "game_rules.scoring" && k === "additive") {
             if (!isObj(given[k])) errors.push(path + ".additive: オブジェクトであるべき");
             else {
-              for (const kk of Object.keys(given[k])) if (!(kk in d.additive_defaults)) errors.push(path + ".additive." + kk + ": 未知の項目");
+              for (const kk of Object.keys(given[k])) if (!own(d.additive_defaults, kk)) errors.push(path + ".additive." + kk + ": 未知の項目");
               if (isObj(given[k].karasu)) for (const kk of Object.keys(given[k].karasu)) if (!["menzen", "open"].includes(kk)) errors.push(path + ".additive.karasu." + kk + ": 未知の項目");
               out[k] = deepCopy(given[k]);
             }
@@ -260,7 +261,7 @@
           else errors.push(path + "." + k + ": 未知の項目");
         }
       }
-      if (d.enabled_defaults[path] && out.enabled === true) for (const [k, dv] of Object.entries(d.enabled_defaults[path])) if (!(k in out)) out[k] = deepCopy(dv);
+      if (d.enabled_defaults[path] && out.enabled === true) for (const [k, dv] of Object.entries(d.enabled_defaults[path])) if (!own(out, k)) out[k] = deepCopy(dv);
       if (path === "game_rules.scoring" && out.table === "additive") {
         // 足し算の点数：書かなかった項目を既定で埋める
         const ad = isObj(out.additive) ? out.additive : {};
@@ -288,8 +289,8 @@
         for (const p of d.passthrough) {
           if (!p.startsWith(sect + ".")) continue;
           const key = p.slice(sect.length + 1);
-          if (key.includes(".")) { const [a, b] = key.split("."); if (isObj(given[a]) && b in given[a]) merged[a][b] = deepCopy(given[a][b]); }
-          else if (key in given) merged[key] = deepCopy(given[key]);
+          if (key.includes(".")) { const [a, b] = key.split("."); if (isObj(given[a]) && own(given[a], b)) merged[a][b] = deepCopy(given[a][b]); }
+          else if (own(given, key)) merged[key] = deepCopy(given[key]);
         }
         out[sect] = merged;
       }
@@ -309,6 +310,11 @@
       if (rs.id !== undefined && rs.id !== ruleset.computeId(n)) throw new ValidationError("id がハッシュと一致しない");
       const d = defaults();
       const errs = [];
+      const wr = n.wall_rules;                // 補充用の牌を取り分けるルールに、負の位置は書けない（Issue #10。Python の検査と同じ文）
+      if (isObj(wr) && wr.rinshan_reserved === true) {
+        const neg = ["kan_dora", "kan_ura", "rinshan"].filter(k => Array.isArray(wr[k]) && wr[k].some(x => typeof x === "number" && x < 0));
+        if (neg.length) errs.push(`wall_rules.rinshan_reserved: true のとき、${neg.join("・")} に負の位置は書けない（カンで山が減らないので、その位置の牌が山に残る。形式 2 の wall_rules.kan_shrink で書く）`);
+      }
       walk(n, "", (path, v) => {
         const key = path.split(".").pop();
         const parent = path.split(".").slice(-2).join(".");

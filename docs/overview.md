@@ -141,8 +141,9 @@ The sequence of mjai events (gimite; used by Mortal, akochan and RiichiLab) is t
 ## 7. Bundled data (nmahjong/data/)
 | Place | Content |
 |---|---|
-| `tilesets/` | 10 tilesets (`mpsz`, `mpsz-x28`, `mpsz-e8`, the small tilesets `m` and `mps`, and others; separate files by the presence and number of red tiles) |
+| `tilesets/` | 11 tilesets (`mpsz`, `mpsz-x28`, `mpsz-e8`, the small tilesets `m` and `mps`, and others; separate files by the presence and number of red tiles; also an `mpsz` with the mark `clear` for transparent tiles) |
 | `rulesets/` | 46 rulesets (organisations, online services, a TV programme, parlours, three-player mahjong, N-tile mahjong). The source is in meta.source of each file. Items not found in the source are listed in `unknown` |
+| `rulesets-2.0/` | 51 format 2 rulesets (the 46 converted, 4 successors, `akagi`) and the id table `id-map.json` |
 | `defaults.json` | The defaults of a ruleset (the values filled into omitted items) and the values that can be chosen for each item |
 | `yaku-riichi-standard.json` | Names of yaku, han when concealed, han when open, yakuman (local yaku included) |
 | `vocab.json` | Vocabulary: yaku, reasons for a draw, conditions for chips, recommended names of evaluation values, and so on |

@@ -31,13 +31,14 @@ def unsupported(rs: dict) -> List[str]:
         out.append("flow.atozuke＝forbidden：先付け（片和了は可）の決め方の出典が無い。後付けありとして進める。片和了も不可の完全先付けは kanzen_sakizuke")
     nk = g.get("nuki") or {}
     if nk.get("enabled"):
-        if nk.get("forbid_keep"):
-            out.append("nuki.forbid_keep＝true：抜く牌を手に残すことを止める決まりは無い。残せるとして進める")
         if nk.get("pao"):
             out.append("nuki.pao＝true：抜きドラの責任払いは数えない")
     for c in norm["settlement"]["chips"]:
         if c.get("on") in ("kan", "nuki", "call", "yakitori"):
             out.append(f"settlement.chips の on＝{c['on']}：和了と飛び以外の祝儀は数えない")
+    if R._is_v2(rs):
+        from . import ruleset2
+        out += ruleset2.unsupported(rs)
     return out
 
 
@@ -45,7 +46,7 @@ class Dealer:
     def __init__(self, rs: dict, ts: dict, players: Optional[Dict[int, object]] = None, decide: Optional[Callable] = None,
                  player_info: Optional[List[dict]] = None, source: Optional[dict] = None, parent: Optional[dict] = None,
                  strict: bool = True, check_legal: bool = True, allow_unsupported: bool = False,
-                 choose: Optional[Callable] = None, clock: Optional[Callable] = None):
+                 choose: Optional[Callable] = None, clock: Optional[Callable] = None, simultaneous: bool = False):
         """players：席 → 打ち手（接続口ごしに聞く）。decide(seat, phase, at) -> 行動：接続口を通さずに直接決める関数（確認用）。
         strict=False：打ち手の壊れた応答・打てない手を既定の行動（ツモ切り／見送り）に置き換えて続ける。
         allow_unsupported=False：まだ従えない設定（unsupported(rs)）があるルールでは始めない。True：その設定を書いてある代わりの扱いで進める。
@@ -70,6 +71,7 @@ class Dealer:
                               check_legal=check_legal, parent=parent)
         self.gw = GW.Gateway(self.rc, players or {}, strict=strict)
         self._decide = decide
+        self._simultaneous = simultaneous           # 捨て牌への反応を、全員に同時に聞く（聞く順で、後ろの席が待たされない）
         self._declared = None                     # 打ち直しのとき：(局の番号, 席) -> 記録で聴牌を宣言したか（replay_with_dealer が入れる）
         self.walls = self.rc.walls
         self.log: List[str] = []           # 進行役が自分で決めたことの記録（終了の理由など）
@@ -177,6 +179,66 @@ class Dealer:
             return {"type": "pass"}
         return self.gw.ask(seat, phase, at, legal=legal)
 
+    def _ask_reactions(self, seat: int, at: int) -> List[tuple]:
+        """seat の捨て牌への、他家の反応を聞く。戻り値は（席, 行動）の列（見送りを除く。席は捨てた人の次から巡目順）。
+        既定は 1 人ずつ順番に聞く。simultaneous=True なら、反応できる全員に同時に聞く。全員の答えを待つ。ただし、ロンが出たら、ポン・カン・チーしかできない人のうち、cancel を持つ打ち手の答えは待たない（ロンできる人の答えは待つ）
+        （だれの行動を通すかは、どちらでも同じ決まりで決める。聞き方だけが違う）。画面の都合で聞き方を変える時は、ここを置き換える。"""
+        order = [(seat + k) % self.M for k in range(1, self.M)]
+        if self._decide is not None or not self._simultaneous:
+            out = []
+            for s in order:
+                r = self._ask(s, "C", at)
+                if r["type"] != "pass":
+                    out.append((s, r))
+            return out
+        import threading
+        legal = {s: self._legal(s, "C", at) for s in order}
+        todo = [s for s in order if any(a["type"] != "pass" for a in legal[s])]
+        can_ron = {s for s in todo if any(a["type"] == "ron" for a in legal[s])}
+        # 答えを待たずに先へ進んでよいのは、「その問いは無効になった」という知らせ（cancel）を受け取れる打ち手だけ。
+        # 知らせを受け取れない打ち手（別プログラムの打ち手など）は、前の問いの答えが後から届くと次の問いの答えと取り違えるので、必ず待つ
+        skippable = {s for s in todo if s not in can_ron and callable(getattr(self.gw.players[s], "cancel", None))}
+        fin = {s: self.gw.prepare(s, "C", at, legal=legal[s]) for s in todo}      # 問いの番号と数は、ここで席の順に決まる（聞く順によらない）
+        got: Dict[int, dict] = {}
+        errs: Dict[int, BaseException] = {}
+        cv = threading.Condition()
+        started = {s: threading.Event() for s in todo}
+        gone: set = set()
+
+        def one(s):
+            try:
+                r = fin[s](started[s], lambda: s in gone)
+                with cv:
+                    got[s] = r
+                    cv.notify_all()
+            except BaseException as e:      # noqa: BLE001  別の糸で起きたエラーは、待ち終えてから元の糸で投げ直す
+                with cv:
+                    errs[s] = e
+                    cv.notify_all()
+            finally:
+                started[s].set()
+        for s in todo:
+            threading.Thread(target=one, args=(s,), daemon=True).start()
+        with cv:
+            while True:
+                done = set(got) | set(errs)
+                # ロンが出たら、ロンできる人の答えは待つ（ダブロンがあるため）。ポン・カン・チーしかできない人の答えは、知らせを受け取れる打ち手なら待たない（ロンが通るので、結果は変わらない）
+                if len(done) == len(todo) or (any(r["type"] == "ron" for r in got.values()) and all(s in done or s in skippable for s in todo)):
+                    break
+                cv.wait()
+            left = [s for s in todo if s not in done]
+            gone.update(left)               # ここより後に届く答えは、中身を見ずに捨てる
+            res, bad = dict(got), dict(errs)
+        if bad:
+            raise bad[min(bad, key=order.index)]
+        for s in left:                      # 待たなかった席：打ち手に問いが渡った後で、その問いは無効になったと知らせる
+            started[s].wait(10)
+            try:
+                self.gw.players[s].cancel({"seat": s, "round": self.rc.rec["rounds"][-1]["index"], "at": at, "phase": "C"})
+            except Exception:               # noqa: BLE001  知らせに失敗しても、対局は止めない
+                pass
+        return [(s, res[s]) for s in order if s in res and res[s]["type"] != "pass"]
+
     def _ask_rob(self, kanner: int, tile: int, at: int, kind: str = "kakan") -> List[int]:
         """カン・抜きの牌へのロン（槍槓）を他家に聞く。ロンする席を巡目順に返す。"""
         out = []
@@ -283,12 +345,7 @@ class Dealer:
                 riichi = False
             dat = self._anchor()
             # ---- 他家の反応（C）：ロン ＞ ポン・カン ＞ チー ----
-            answers = []
-            for k in range(1, M):
-                s = (seat + k) % M
-                r = self._ask(s, "C", dat)
-                if r["type"] != "pass":
-                    answers.append((s, r))
+            answers = self._ask_reactions(seat, dat)
             rons = [s for s, r in answers if r["type"] == "ron"]
             if riichi and self.fl["riichi"].get("stick_if_ronned"):
                 self._sticks.append(seat)                     # 宣言した時点で棒を出すルール
@@ -359,7 +416,7 @@ class Dealer:
         M = self.M
         if ry.get("four_riichi") and M == 4 and all(st.riichi):
             return ("four_riichi", list(range(M)))
-        if ry.get("four_winds") and M == 4 and st.calls == 0 and not any(st.nuki) and all(len(dd) == 1 for dd in st.discards):
+        if ry.get("four_winds") and M == 4 and st.calls == 0 and not (any(st.nuki) and (self.g.get("nuki") or {}).get("breaks_first_turn", True)) and all(len(dd) == 1 for dd in st.discards):
             ks = {O.kind_of(self.ts, dd[0]["tile"]) for dd in st.discards}
             if len(ks) == 1 and next(iter(ks)) in ("E", "S", "W", "N"):
                 return ("four_winds", [])
@@ -389,7 +446,7 @@ class Dealer:
         evs = rnd["events"]
         first = next(i for i, e in enumerate(evs) if e["t"] == "win")
         oya = state["oya"]
-        hp, kp = sc["honba_points"], sc["kyotaku_points"]
+        hp, kp = sc.get("honba_points"), sc["kyotaku_points"]       # honba（内訳）のあるルールには、honba_points は無い（使わない）
         wins = []
         scores = list(state["scores"])
         for j, w in enumerate(winners):
@@ -426,7 +483,7 @@ class Dealer:
             elif tsumo:
                 others = [(w + k) % M for k in range(1, M)]
                 if standard:
-                    per_h = hp // 3
+                    per_h = sc["honba"]["tsumo_each"] if "honba" in sc else hp // 3      # 2.0：scoring.honba（1 本場の内訳）
                     if w == oya:
                         pay = {s: parts[0] for s in others}
                     else:
@@ -442,7 +499,7 @@ class Dealer:
                     deltas[s] -= total + hp * honba
                     deltas[w] += total + hp * honba
             else:
-                h = (hp // 3) * (M - 1) * honba if standard else hp * honba     # 通常の払い：1 人 100 点ぶん × 払う人数（4 人で 300、3 人で 200）
+                h = (sc["honba"]["ron"] if "honba" in sc else (hp // 3) * (M - 1)) * honba if standard else hp * honba     # 通常の払い：1 人 100 点ぶん × 払う人数（4 人で 300、3 人で 200）
                 deltas[e["from"]] -= total + h
                 deltas[w] += total + h
             liable, share = self._pao(w, first, res)
@@ -562,9 +619,9 @@ class Dealer:
         split_all なら複合役満を含む全部を半分ずつ、full なら包にあたる分を責任者が全部。
         本場の分は pao.honba_kyotaku（discarder＝放銃者、liable＝責任者）。"""
         M, sc, pao = self.M, self.sc, self.g["pao"]
-        hp = sc["honba_points"]
+        hp = sc.get("honba_points")
         d = self._base_deltas() if j == 0 else [0] * M
-        hon = ((hp // 3) * (M - 1) if sc["payment"] == "standard" else hp) * honba
+        hon = ((sc["honba"]["ron"] if "honba" in sc else (hp // 3) * (M - 1)) if sc["payment"] == "standard" else hp) * honba
         if tsumo:
             d[liable] -= total + hon
         else:
@@ -603,7 +660,7 @@ class Dealer:
 
     def tenpai(self, st, seat: int) -> bool:
         hand = st.hands[seat]
-        return bool(O.tenpai_waits(self.ts, hand, len(st.melds[seat]), self.N))
+        return bool(O.tenpai_waits(self.ts, hand, len(st.melds[seat]), self.N, O._four(self.norm)))
 
     def _end_exhaustive(self, state: dict):
         rc, M, sc = self.rc, self.M, self.sc
@@ -653,7 +710,7 @@ class Dealer:
                     pay = {oya: parts[0]}
                     for s, p in zip([s for s in others if s != oya], parts[1:]):
                         pay[s] = p
-                hon = (sc["honba_points"] // 3) * state["honba"] if (as_ == "win" and j == 0 and sc["payment"] == "standard") else 0
+                hon = (sc["honba"]["tsumo_each"] if "honba" in sc else sc["honba_points"] // 3) * state["honba"] if (as_ == "win" and j == 0 and sc["payment"] == "standard") else 0
                 for s, p in pay.items():
                     deltas[s] -= p + hon
                     deltas[w] += p + hon

@@ -4,7 +4,7 @@
   "yaku": {
     "riichi": "立直", "double_riichi": "ダブル立直", "open_riichi": "オープン立直", "ippatsu": "一発",
     "menzen_tsumo": "門前清自摸和", "tanyao": "断么九", "pinfu": "平和", "iipeikou": "一盃口",
-    "yakuhai_seat": "自風牌", "yakuhai_round": "場風牌", "yakuhai_haku": "白", "yakuhai_hatsu": "發", "yakuhai_chun": "中",
+    "yakuhai_seat": "自風牌", "yakuhai_round": "場風牌", "yakuhai_common": "役牌（常に役牌の風牌）", "yakuhai_haku": "白", "yakuhai_hatsu": "發", "yakuhai_chun": "中",
     "haitei": "海底摸月", "houtei": "河底撈魚", "rinshan": "嶺上開花", "chankan": "槍槓",
     "chiitoitsu": "七対子", "sanshoku": "三色同順", "ittsu": "一気通貫", "chanta": "混全帯么九",
     "sanankou": "三暗刻", "sankantsu": "三槓子", "sanshoku_doukou": "三色同刻", "toitoi": "対々和",

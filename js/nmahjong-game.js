@@ -23,9 +23,127 @@
   // ruleset の正規形は何度も引くので、オブジェクトごとに覚えておく
   const _normCache = new WeakMap();
   function normalize(rs) {
+    if (!isObj(rs)) return NM.ruleset.normalize(rs);
     let n = _normCache.get(rs);
-    if (!n) { n = NM.ruleset.normalize(rs); _normCache.set(rs, n); }
+    if (!n) {
+      if (isV2(rs)) n = isObj(rs.v2) ? deepCopy(rs) : engineForm(rs);      // 対局を動かす形（v2 を持つ）は、そのまま（何回通しても同じ）
+      else n = NM.ruleset.normalize(rs);
+      _normCache.set(rs, n);
+    }
     return n;
+  }
+
+  // ---- ruleset 2.0 のファイルを「対局を動かす形」にする（ruleset2.py の engine_form・to_legacy） ----
+  // 2.0 の検査・正規形・id の計算は JS に無い（Python が正）。ここは、検査を通った 2.0 のファイルを受けて、
+  // 1.x の正規形（既定値を埋めたもの）に 2.0 で足した項目を重ねるだけ。id はファイルの id をそのまま使う
+  const isV2 = rs => isObj(rs) && typeof rs.version === "string" && (rs.version === "2" || rs.version.startsWith("2."));
+  const V2_SECTIONS = ["furiten", "claims", "penalties"];                 // 2.0 だけにある節（審判の仕組みが読む。進行役は読まない）
+  const V2_EXTRA = { dora: ["rule", "cycle", "spread", "no_next"], flow: ["dealer_pass"], nuki: ["on_last_draw", "breaks_first_turn", "rinshan_yaku", "dora_in_hand"],
+    scoring: ["honba", "fixed_fu"], yaku: ["common_winds"] };             // 1.1.1 から引き継ぐ節に、2.0 で足した項目
+  const V2_SETTLEMENT = ["fees", "chips_cap"];
+  const LEGACY_TOP = ["format", "name", "tileset", "players", "hand_size", "length", "rounds_total", "winds", "wall_rules", "game_rules", "end", "settlement"];
+  /* 引き継ぐ項目だけの 1.x の形にする（id は付けない）。 */
+  function toLegacy(rs) {
+    const o = {};
+    for (const k of LEGACY_TOP) if (k in rs) o[k] = deepCopy(rs[k]);
+    o.version = "1.0";
+    const gr = isObj(o.game_rules) ? o.game_rules : {};
+    for (const k of V2_SECTIONS) delete gr[k];
+    for (const [sec, keys] of Object.entries(V2_EXTRA)) {
+      if (!isObj(gr[sec])) continue;
+      for (const k of keys) delete gr[sec][k];
+      if (!Object.keys(gr[sec]).length) delete gr[sec];
+    }
+    if (isObj(o.wall_rules)) delete o.wall_rules.kan_shrink;
+    const fl = gr.flow;
+    if (isObj(fl) && Array.isArray(fl.kan_kinds) && !fl.kan_kinds.length) fl.max_kans = 0;      // カンの無いルール：カン 0 回として受ける
+    for (const m of isObj(gr.marks) ? Object.values(gr.marks) : []) {
+      if (isObj(m) && Array.isArray(m.effects) && m.effects.includes("visible")) {
+        m.effects = m.effects.filter(e => e !== "visible");
+        if (!m.effects.length) m.effects = ["none"];
+        delete m.visible_where;
+      }
+    }
+    if (isObj(o.settlement)) {
+      for (const k of V2_SETTLEMENT) delete o.settlement[k];
+      for (const c of Array.isArray(o.settlement.chips) ? o.settlement.chips : []) if (isObj(c) && c.win_tile === false) delete c.win_tile;
+    }
+    const game = isObj(rs.timing) ? rs.timing.game : null;
+    if (isObj(game) && Number.isInteger(game.limit_ms)) {
+      if (!isObj(o.end)) o.end = {};
+      o.end.time_limit_sec = Math.max(1, Math.floor(game.limit_ms / 1000));
+    }
+    return o;
+  }
+  // 2.0 だけの節から、既定値と等しい値を取り除く（表は bundled.js の v2_defaults。Python の形の定義から作る）。
+  // 決まったキーの入れ物の中だけを見る。並び・集合の中は書いてあるまま（並べ替えない）
+  function stripV2(tree, v) {
+    if (!isObj(v)) return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v)) {
+      const e = (tree || {})[k] || {};
+      const nv = e.f && isObj(x) ? stripV2(e.f, x) : deepCopy(x);
+      if ("d" in e && eq(nv, e.d)) continue;
+      out[k] = nv;
+    }
+    return out;
+  }
+  // game_rules の節 k（furiten・claims・penalties・dora）の、既定値と違う値だけ
+  function v2Part(rs, k) {
+    const x = isObj(rs.game_rules) ? rs.game_rules : {};
+    return isObj(x[k]) ? stripV2((BUNDLE.v2_defaults || {})[k], x[k]) : {};
+  }
+  /* 2.0 のファイル → 対局を動かす形。2.0 だけの節は、既定値と等しい値を取り除いて v2 に入れる
+     （集合が並べてあるファイルなら、Python の engine_form と同じ結果）。 */
+  /* 補充用の牌を取り分ける（rinshan_reserved）のに、kan_dora・kan_ura・rinshan に負の位置があり、kan_shrink が無い牌山の形なら、断る文を返す（Issue #10）。 */
+  function reservedNegative(wr) {
+    if (!isObj(wr) || wr.rinshan_reserved !== true || (typeof wr.kan_shrink === "number" && wr.kan_shrink >= 1)) return null;
+    const neg = ["kan_dora", "kan_ura", "rinshan"].filter(k => Array.isArray(wr[k]) && wr[k].some(x => typeof x === "number" && x < 0));
+    if (!neg.length) return null;
+    return `wall_rules.rinshan_reserved: true のとき、${neg.join("・")} に負の位置は書けない（カンで山が減らないので、その位置の牌が山に残る。形式 2 の wall_rules.kan_shrink で書く）`;
+  }
+  function engineForm(rs) {
+    if (rs.version !== "2") throw new ValidationError("/version: \"2\" でなければならない");
+    const L = NM.ruleset.normalize(toLegacy(rs));
+    L.version = rs.version;
+    if ("id" in rs) L.id = rs.id; else delete L.id;
+    if ("name" in rs) L.name = rs.name;
+    if ("meta" in rs) L.meta = deepCopy(rs.meta);
+    delete L.unknown;
+    if (Array.isArray(rs.unknown)) L.unknown = rs.unknown.slice().sort(kindCmp);
+    const x = isObj(rs.game_rules) ? rs.game_rules : {}, g = L.game_rules;
+    const part = k => (isObj(x[k]) ? x[k] : {});
+    const or = (v, d) => (v === undefined ? d : v);
+    const sc = part("scoring");
+    g.scoring.fixed_fu = or(sc.fixed_fu, 20);
+    if ("honba" in sc) { g.scoring.honba = deepCopy(sc.honba); delete g.scoring.honba_points; }      // 内訳のあるルールは、honba_points を出さない
+    const nk = part("nuki");
+    if (g.nuki.enabled) Object.assign(g.nuki, { on_last_draw: or(nk.on_last_draw, false), breaks_first_turn: or(nk.breaks_first_turn, true), rinshan_yaku: or(nk.rinshan_yaku, true), dora_in_hand: or(nk.dora_in_hand, "none") });
+    g.yaku.common_winds = (part("yaku").common_winds || []).slice().sort(kindCmp);
+    const dr = v2Part(rs, "dora");
+    g.dora.no_next = or(dr.no_next, "none");
+    for (const k of ["rule", "cycle", "spread"]) if (k in dr) g.dora[k] = deepCopy(dr[k]);
+    if ("dealer_pass" in part("flow")) g.flow.dealer_pass = deepCopy(part("flow").dealer_pass);
+    g.flow.riichi.furiten_riichi = or(part("furiten").riichi, "allowed") !== "forbidden";
+    const wr = isObj(rs.wall_rules) ? rs.wall_rules : {};
+    if ("kan_shrink" in wr) L.wall_rules.kan_shrink = wr.kan_shrink;
+    const v2 = {};
+    const DV = BUNDLE.v2_defaults || {};
+    for (const k of V2_SECTIONS) {
+      if (!(k in x)) continue;
+      const v = v2Part(rs, k);
+      if (Object.keys(v).length) v2[k] = v;
+    }
+    if ("timing" in rs) v2.timing = stripV2(DV.timing, rs.timing);
+    if ("manners" in rs) v2.manners = deepCopy(rs.manners);            // マナーは id に入らないので、ファイルのまま
+    const se = stripV2(DV.settlement, isObj(rs.settlement) ? rs.settlement : {});
+    for (const k of V2_SETTLEMENT) if (k in se) v2[k] = se[k];
+    const vm = {};                                   // 見える牌の印（visible）：1.x の形には入らないので、ファイルの形のまま v2.marks に残す
+    for (const [m, v] of Object.entries(isObj(x.marks) ? x.marks : {})) if (isObj(v) && Array.isArray(v.effects) && v.effects.includes("visible")) vm[m] = deepCopy(v);
+    if (Object.keys(vm).length) v2.marks = vm;
+    if (isObj(rs.extensions) && Object.keys(rs.extensions).length) v2.extensions = deepCopy(rs.extensions);
+    L.v2 = v2;
+    return L;
   }
 
   // ==== 点数と精算（scoring.py） ===============================================================
@@ -45,7 +163,7 @@
     if (han >= 8) return 4000;
     if (han >= 6) return 3000;
     if (han >= 5) return 2000;
-    if (!sc.fu.enabled) fu = 20;
+    if (!sc.fu.enabled) fu = sc.fixed_fu === undefined ? 20 : sc.fixed_fu;     // 2.0：scoring.fixed_fu（書かない＝20）
     const b = fu * Math.pow(2, han + 2);
     if (b >= 2000 || (sc.mangan_round_up && b >= 1920)) return 2000;
     return b;
@@ -337,7 +455,8 @@
     const rin = norm.wall_rules.rinshan;
     let used = rin === "live" ? 0 : st.kans + sum(st.nuki.map(x => x.length));
     if (norm.wall_rules.rinshan_reserved && Array.isArray(rin)) used = Math.max(0, used - rin.length);   // 補充用に取ってある牌を使う間は、ツモれる牌は減らない
-    return live - norm.hand_size * norm.players - st.draws - used;
+    const ks = norm.wall_rules.kan_shrink || 0;     // 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す枚数
+    return live - norm.hand_size * norm.players - st.draws - used - ks * st.kans;
   }
 
   function phaseOf(evs, at, seat) {
@@ -387,7 +506,8 @@
       just_called: jc ? jc.kind : null,
       just_called_tiles: jc ? jc.tiles.slice() : null,
       just_called_tile: jc ? (jc.called === undefined ? null : jc.called) : null,
-      first_turn: st.calls === 0 && !st.nuki.some(x => x.length) && st.discards[seat].length === 0,   // 抜きも鳴きと同じ扱い
+      // 抜きも鳴きと同じ扱い（2.0：nuki.breaks_first_turn が false のルールでは、抜きは数えない）
+      first_turn: st.calls === 0 && !(st.nuki.some(x => x.length) && (norm.game_rules.nuki || {}).breaks_first_turn !== false) && st.discards[seat].length === 0,
       ended: st.ended,
     };
     // フリテンの判定用：同巡に他家が出した牌、立直より後に他家が出した牌（いま反応する牌は含めない）
@@ -439,8 +559,9 @@
     return false;
   }
   const _completeCache = new Map();
-  function completeKinds(kinds, meldCount, N) {
-    const key = kinds.slice().sort().join(",") + "|" + meldCount + "|" + N;
+  /* 牌種の列が和了形か。four＝同じ牌 4 枚を 2 組の対子と数える七対子（yaku.chiitoi_four_of_kind）も和了形に数える。 */
+  function completeKinds(kinds, meldCount, N, four) {
+    const key = kinds.slice().sort().join(",") + "|" + meldCount + "|" + N + (four ? "|4" : "");
     const hit = _completeCache.get(key);
     if (hit !== undefined) return hit;
     const c = countKinds(kinds);
@@ -450,6 +571,7 @@
       if (N === 13 && meldCount === 0) {
         const ks = Object.keys(c);
         if (ks.length === 7 && ks.every(k => c[k] === 2)) ok = true;
+        else if (four && kinds.length === 14 && ks.every(k => c[k] === 2 || c[k] === 4)) ok = true;
         else if (kinds.length === 14 && ks.length === YAO.length && YAO.every(k => c[k])) ok = true;
       }
       if (!ok) {
@@ -468,7 +590,12 @@
     _completeCache.set(key, ok);
     return ok;
   }
-  function isComplete(ts, tiles, meldCount, N) { return completeKinds(tiles.map(t => ts.tiles[t].kind), meldCount, N); }
+  /* ルール（正規形でも、その game_rules でも）が、4 枚使いの七対子を認めるか。 */
+  function fourOf(rule) {
+    const g = (rule || {}).game_rules || rule || {};
+    return Boolean((g.yaku || {}).chiitoi_four_of_kind);
+  }
+  function isComplete(ts, tiles, meldCount, N, four) { return completeKinds(tiles.map(t => ts.tiles[t].kind), meldCount, N, Boolean(four)); }
   const _haveCache = new WeakMap();
   function kindsIn(ts) {
     let h = _haveCache.get(ts);
@@ -487,25 +614,25 @@
       const w = r.when || {};
       if ((r.effects || []).includes("almighty") && (w.how === undefined ? "any" : w.how) !== "ron" && ((w.state === undefined ? "any" : w.state) !== "riichi" || riichi)) {
         const rest = hand.slice(); rest.splice(rest.indexOf(drawn), 1);
-        return waits(ts, rest, meldCount, N).size > 0;
+        return waits(ts, rest, meldCount, N, fourOf(g)).size > 0;
       }
     }
     return false;
   }
-  function waits(ts, hand, meldCount, N) {
+  function waits(ts, hand, meldCount, N, four) {
     const out = new Set();
     if (hand.length % 3 !== 1) return out;
     const base = hand.map(t => ts.tiles[t].kind);
     const have = kindsIn(ts);
-    for (const k of KIND_ORDER) if (have.has(k) && completeKinds(base.concat([k]), meldCount, N)) out.add(k);
+    for (const k of KIND_ORDER) if (have.has(k) && completeKinds(base.concat([k]), meldCount, N, Boolean(four))) out.add(k);
     return out;
   }
   /* 聴牌として数える待ち：waits のうち、自分の手牌（副露を除く）で全部の枚数を使っている牌種を除く。空なら聴牌ではない。 */
-  function tenpaiWaits(ts, hand, meldCount, N) {
+  function tenpaiWaits(ts, hand, meldCount, N, four) {
     const held = {}, total = {};
     for (const t of hand) { const k = ts.tiles[t].kind; held[k] = (held[k] || 0) + 1; }
     for (const x of ts.tiles) total[x.kind] = (total[x.kind] || 0) + 1;
-    return new Set([...waits(ts, hand, meldCount, N)].filter(k => (held[k] || 0) < (total[k] || 0)));
+    return new Set([...waits(ts, hand, meldCount, N, four)].filter(k => (held[k] || 0) < (total[k] || 0)));
   }
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
 
@@ -561,30 +688,40 @@
     const melds = obs.melds[seat];
     const standard = g.agari_form === "standard";
     phase = phase || obs.phase;
-    const acts = [];
+    let acts = [];
     if (obs.ended || !phase) return acts;
     if (phase === "B" && obs.phase === "C") return acts;
     const myRiichi = obs.riichi[seat];
     const remaining = obs.remaining;
+    const four = fourOf(g);
+    const wr = norm.wall_rules;
+    const ks = wr.kan_shrink || 0;
+    const rin = wr.rinshan;
+    const suppUsed = obs.kans + sum(obs.nuki.map(x => x.length));
+    const reservedLeft = Boolean(wr.rinshan_reserved) && Array.isArray(rin) && suppUsed < rin.length;   // 取り分けた補充の牌が残っている
     const scores = obs.state.scores;
     const myKans = melds.filter(isKan).length;
     const perOk = fl.max_kans_per_player === null || fl.max_kans_per_player === undefined || myKans < fl.max_kans_per_player;
 
     if (phase === "A") {
       const drawn = obs.drawn;
-      if (standard && (isComplete(ts, hand, melds.length, N) || almightyTsumo(g, ts, hand, drawn, melds.length, N, myRiichi))) acts.push({ type: "tsumo" });
+      if (standard && (isComplete(ts, hand, melds.length, N, four) || almightyTsumo(g, ts, hand, drawn, melds.length, N, myRiichi))) acts.push({ type: "tsumo" });
       if (standard && fl.ryukyoku.nine_terminals && obs.first_turn && !melds.length) {
         const yao = new Set(hand.map(t => kindOf(ts, t)).filter(isYao));
         if (yao.size >= 9) acts.push({ type: "draw_declare", reason: "nine_terminals" });
       }
       const nk = g.nuki;
-      if (nk.enabled && remaining >= 1) for (const t of uniqSorted(hand)) if (nk.tiles.includes(kindOf(ts, t))) acts.push({ type: "nuki", tile: t });   // 海底では抜けない（カンと同じ）
-      const canKan = remaining >= 1 && obs.kans < fl.max_kans && perOk;
+      // 海底では抜けない（カンと同じ）。2.0：kan_shrink のあるルールは、取り分けた補充の牌がある間だけ。nuki.on_last_draw なら、残り 0 枚でも抜ける
+      if (nk.enabled && (remaining >= 1 || (nk.on_last_draw && reservedLeft)) && (!ks || reservedLeft)) {
+        for (const t of uniqSorted(hand)) if (nk.tiles.includes(kindOf(ts, t))) acts.push({ type: "nuki", tile: t });
+      }
+      const canKan = remaining >= Math.max(1, ks) && obs.kans < fl.max_kans && perOk && (!ks || reservedLeft);
       if (canKan) {
         if (fl.kan_kinds.includes("ankan")) {
           const seen = [];
           for (const t of hand) { const k = kindOf(ts, t); if (!seen.includes(k)) seen.push(k); }      // Python の Counter と同じ（初めて出た順）
           for (const k of seen) {
+            if (KIND_INDEX[k] === undefined) continue;      // エクストラの牌（数牌・字牌でない牌。花牌など）は、カンできない
             const tiles = numSort(hand.filter(t => kindOf(ts, t) === k));
             if (tiles.length !== 4) continue;
             if (myRiichi) {
@@ -594,7 +731,7 @@
               if (mode === "if_shape_unchanged" && standard) {
                 const before = hand.filter(t => t !== drawn);
                 const after = hand.filter(t => kindOf(ts, t) !== k);
-                if (!sameSet(waits(ts, before, melds.length, N), waits(ts, after, melds.length + 1, N))) continue;
+                if (!sameSet(waits(ts, before, melds.length, N, four), waits(ts, after, melds.length + 1, N, four))) continue;
               }
             }
             acts.push({ type: "kan", kind: "ankan", tiles });
@@ -605,7 +742,7 @@
             if (m.kind !== "pon") continue;
             const pk = kindOf(ts, m.tiles[0]);
             for (const t of uniqSorted(hand)) {
-              if (kindOf(ts, t) !== pk) continue;
+              if (kindOf(ts, t) !== pk || KIND_INDEX[pk] === undefined) continue;      // エクストラの牌は、加槓もできない
               if (myRiichi && (drawn === null || t !== drawn)) continue;
               acts.push({ type: "kan", kind: "kakan", tiles: numSort(m.tiles.concat([t])) });
             }
@@ -625,28 +762,46 @@
             seen.add(key);
             const rest = hand.slice();
             rest.splice(rest.indexOf(t), 1);
-            const ws = waits(ts, rest, melds.length, N);
-            if (!tenpaiWaits(ts, rest, melds.length, N).size) continue;
-            if (!rr.furiten_riichi && furiten(ts, obs, ws)) continue;
+            const ws = waits(ts, rest, melds.length, N, four);
+            if (!tenpaiWaits(ts, rest, melds.length, N, four).size) continue;
+            // フリテン立直：立直の牌を切った後の待ちが、自分の河（その牌を含む）にあるか。同巡の見送りは、自分が切れば消えるので数えない
+            if (!rr.furiten_riichi) {
+              const river = new Set(obs.discards[seat].map(x => kindOf(ts, x)));
+              river.add(kindOf(ts, t));
+              if ([...ws].some(k => river.has(k))) continue;
+            }
             acts.push({ type: "riichi", tile: t });
             if (fl.open_riichi.enabled) acts.push({ type: "riichi", tile: t, open: true });
           }
         }
       }
+      if (nk.enabled && nk.forbid_keep) {
+        // 抜く牌を手に残せないルール：抜ける時は、抜く（か、和了る）しかない。抜く牌を切る立直もできない
+        if (acts.some(a => a.type === "nuki")) return acts.filter(a => a.type === "tsumo" || a.type === "nuki");
+        acts = acts.filter(a => !(a.type === "riichi" && nk.tiles.includes(kindOf(ts, a.tile))));
+      }
       acts.push({ type: "pass" });
       return acts;
     }
 
-    if (phase === "B") return discardsOf(ts, obs, norm, hand, myRiichi);
+    if (phase === "B") {
+      let out = discardsOf(ts, obs, norm, hand, myRiichi);
+      const nkB = g.nuki || {};
+      if (nkB.enabled && nkB.forbid_keep) {
+        const keep = out.filter(a => !nkB.tiles.includes(kindOf(ts, a.tile)));
+        if (keep.length) out = keep;      // 抜く牌は捨てられない（ほかに切れる牌が 1 枚も無い時だけ、切れる）
+      }
+      return out;
+    }
 
     const ld = obs.last_discard;
     if (!ld || ld.who === seat) return acts;
     const tile = ld.tile;
     const k = kindOf(ts, tile);
-    if (standard && isComplete(ts, hand.concat([tile]), melds.length, N)) {
-      if (!furiten(ts, obs, waits(ts, hand, melds.length, N))) acts.push({ type: "ron" });
+    if (standard && isComplete(ts, hand.concat([tile]), melds.length, N, four)) {
+      if (!furiten(ts, obs, waits(ts, hand, melds.length, N, four))) acts.push({ type: "ron" });
     }
-    if (remaining >= 1 && !myRiichi) {
+    if (remaining >= 1 && !myRiichi && KIND_INDEX[k] !== undefined) {      // エクストラの牌（花牌など）は、ポン・カン・チーできない
       const same = numSort(hand.filter(t => kindOf(ts, t) === k));
       if (same.length >= 2 && fl.pon) {
         const seen = new Set();
@@ -658,7 +813,7 @@
           if (callLeavesDiscard(ts, norm, hand, "pon", tile, tiles)) acts.push({ type: "pon", tiles });
         }
       }
-      if (same.length >= 3 && obs.kans < fl.max_kans && fl.kan_kinds.includes("minkan") && perOk) {
+      if (same.length >= 3 && obs.kans < fl.max_kans && fl.kan_kinds.includes("minkan") && remaining >= Math.max(1, ks) && (!ks || reservedLeft) && perOk) {
         acts.push({ type: "kan", kind: "minkan", tiles: numSort(same.slice(0, 3).concat([tile])) });
       }
       if (fl.chi && isNumber(k) && ld.who === mod(seat - 1, M)) {
@@ -734,10 +889,10 @@
       const ks = new Set(hand.concat([tile]).map(t => ts.tiles[t].kind));
       if (ks.size !== YAO.length || !YAO.every(k => ks.has(k))) return false;
     }
-    if (!isComplete(ts, hand.concat([tile]), melds.length, N)) return false;
-    return !furiten(ts, obs, waits(ts, hand, melds.length, N));
+    if (!isComplete(ts, hand.concat([tile]), melds.length, N, fourOf(g))) return false;
+    return !furiten(ts, obs, waits(ts, hand, melds.length, N, fourOf(g)));
   }
-  const observeMod = { replay, observe, legalActions, actualAction, actionKey, isComplete, waits, tenpaiWaits, furiten, canRob, remainingOf, phaseOf, kindOf };
+  const observeMod = { replay, observe, legalActions, actualAction, actionKey, isComplete, waits, tenpaiWaits, fourOf, furiten, canRob, remainingOf, phaseOf, kindOf };
 
   // ==== 和了の役と符の判定（judge.py） ===========================================================
   const DRAGON_YAKU = { P: "yakuhai_haku", F: "yakuhai_hatsu", C: "yakuhai_chun" };
@@ -888,12 +1043,14 @@
     for (const m of melds) allKinds = allKinds.concat(m.tiles.map(kind));
     const nk = g.nuki || {};
     const nukiKinds = nk.enabled ? (nk.tiles || []) : [];
+    const commonWinds = (g.yaku || {}).common_winds || [];       // 2.0：常に役牌として扱う風牌
+    const isCommon = p => p !== seat && p !== rnd && ((nukiKinds.includes(p) && nk.as_yakuhai === "common") || commonWinds.includes(p));
     const pairYakuhai = p => {
       let n = 0;
       if (DRAGONS.includes(p)) n++;
       if (p === seat) n++;
       if (p === rnd) n++;
-      if (nukiKinds.includes(p) && nk.as_yakuhai === "common" && p !== seat && p !== rnd) n++;
+      if (isCommon(p)) n++;
       return n;
     };
     const situ = situational(g, ctx, menzen);
@@ -935,7 +1092,8 @@
       for (const [wait, wj] of waitsList) {
         const sets = csets.map(([t, k], j) => ({ t, k, open: t === "pon" && wait === "shanpon" && wj === j && !tsumo }));
         for (const m of melds) {
-          const ks = m.tiles.map(kind).sort((a, b) => KIND_INDEX[a] - KIND_INDEX[b]);
+          const at = k => (k in KIND_INDEX ? KIND_INDEX[k] : KIND_ORDER.length);      // エクストラの牌（数牌・字牌の並びに無い）の面子でも止まらない
+          const ks = m.tiles.map(kind).sort((a, b) => at(a) - at(b));
           if (m.kind === "chi") sets.push({ t: "chi", k: ks[0], open: true });
           else if (m.kind === "pon") sets.push({ t: "pon", k: ks[0], open: true });
           else sets.push({ t: "kan", k: ks[0], open: m.kind !== "ankan" });
@@ -947,10 +1105,12 @@
         const pinfuShape = chis.length === sets.length && sets.length >= 1 && pyk === 0 && wait === "ryanmen";
         const pinfu = pinfuShape && menzen && (!tsumo || fuRule.menzen_tsumo_pinfu);
         if (pinfu) names.add("pinfu");
+        let commonN = 0;                                           // 常に役牌の風牌の刻子・槓子の数（1 組ごとに 1 翻）
         for (const s of trips) {
           if (DRAGONS.includes(s.k)) names.add(DRAGON_YAKU[s.k]);
           if (s.k === seat) names.add("yakuhai_seat");
           if (s.k === rnd) names.add("yakuhai_round");
+          if (isCommon(s.k)) { commonN += 1; names.add("yakuhai_common"); }         // 常に役牌の風牌（nuki.as_yakuhai＝common の抜く牌、2.0 の yaku.common_winds）：刻子・槓子に 1 翻
         }
         const tw = trips.filter(s => WINDS.includes(s.k)), td = trips.filter(s => DRAGONS.includes(s.k));
         if (td.length === 3) names.add("daisangen");
@@ -1013,7 +1173,7 @@
         else if (menzen) fu += 10;
         if (!menzen && fu === 20) fu = fuRule.open_pinfu_fu;
         fu = Math.floor((fu + 9) / 10) * 10;
-        out.push({ names, fu, form: "standard", wait });
+        out.push({ names, fu, form: "standard", wait, commonN });
       }
     }
     return out;
@@ -1054,7 +1214,7 @@
     if (ymNames.length && !sc.limits.stack_with_normal) {
       return { ok: true, yaku: ymNames.map(n => ({ name: n, yakuman: got[n][1] })), fu, han: 0, yakuman: ymSum, wait: cand.wait, form: cand.form };
     }
-    const yaku = Object.keys(got).filter(n => got[n][0] === "han").sort((a, b) => yakuOrder(a) - yakuOrder(b)).map(n => ({ name: n, han: got[n][1] }));
+    const yaku = Object.keys(got).filter(n => got[n][0] === "han").sort((a, b) => yakuOrder(a) - yakuOrder(b)).map(n => ({ name: n, han: got[n][1] * (n === "yakuhai_common" ? Math.max(1, cand.commonN === undefined ? 1 : cand.commonN) : 1) }));
     let yakuHan = sum(yaku.map(y => y.han));
     const allTiles = hand.concat(...melds.map(m => m.tiles));
     let markDora = 0, markYaku = 0, reverse = false;
@@ -1086,7 +1246,8 @@
           n += Math.max(...Object.values(c)) * v;
           return;
         }
-        const nk2 = doraNext(ts, kind(ind));
+        let nk2 = doraNext(ts, kind(ind));
+        if (nk2 === null && (g.dora || {}).no_next === "self") nk2 = kind(ind);      // 2.0：次の牌が無い牌種（エクストラの牌）が表示牌の時、その牌種そのものがドラ
         n += countTiles.filter(k => k === nk2).length * v;
       });
       return n;
@@ -1096,11 +1257,20 @@
     if (d.ura && (ctx.riichi || ctx.double_riichi || ctx.open_riichi)) { const n = count(ctx.ura_indicators, "ura", "kan_ura", true); if (n) extra.push({ name: "ura_dora", han: n }); }
     if (markDora) extra.push({ name: "aka_dora", han: markDora });
     const nkr = g.nuki || {};
-    if (nkr.enabled && nuki.length) extra.push({ name: "nuki_dora", han: nuki.length * (nkr.value === undefined ? 1 : nkr.value) });
+    if (nkr.enabled) {
+      let nukiN = nuki.length;
+      const dih = nkr.dora_in_hand || "none";       // 2.0：抜かずに持っている抜く牌を、抜きドラに数えるか（none／hand／all）
+      if (dih !== "none") {
+        const kk = nkr.tiles || [];
+        nukiN += hand.filter(t => kk.includes(kind(t))).length;
+        for (const m of melds) if (dih === "all" || m.kind === "ankan") nukiN += m.tiles.filter(t => kk.includes(kind(t))).length;
+      }
+      if (nukiN) extra.push({ name: "nuki_dora", han: nukiN * (nkr.value === undefined ? 1 : nkr.value) });
+    }
     if (markYaku) yaku.push({ name: "mark_yaku", han: markYaku });
     const outYaku = ymNames.map(n => ({ name: n, yakuman: got[n][1] })).concat(yaku, extra);
     const res = { ok: true, yaku: outYaku, fu, han: sum(outYaku.map(y => y.han || 0)), wait: cand.wait, form: cand.form };
-    if (!sc.fu.enabled) res.fu = 20;
+    if (!sc.fu.enabled) res.fu = sc.fixed_fu === undefined ? 20 : sc.fixed_fu;   // 符を数えないルール：記録には固定の符を書く（1.x は 20。2.0 は scoring.fixed_fu）
     if (ymNames.length) res.yakuman = ymSum;
     if (reverse) res.reverse = true;
     return res;
@@ -1157,7 +1327,7 @@
     ts.tiles.forEach((t, i) => { (byKind[t.kind] = byKind[t.kind] || []).push(i); });
     const used = new Set(rest.concat(...melds.map(m => m.tiles)));
     const bad = [];
-    const ws = [...waits(ts, rest, melds.length, N)].sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
+    const ws = [...waits(ts, rest, melds.length, N, fourOf(normalize(rs)))].sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
     for (const k of ws) {
       const cands = byKind[k] || [];
       let tid = cands.find(t => !used.has(t) && (ts.tiles[t].mark === undefined || ts.tiles[t].mark === null));
@@ -1202,8 +1372,14 @@
     const remaining = remainingOf(norm, ts.tiles.length, st);
     let lastDraw = null;
     for (let i = before.length - 1; i >= 0; i--) if (before[i].t === "draw" && before[i].who === who) { lastDraw = before[i]; break; }
-    const rinshan = tsumo && Boolean(lastDraw && lastDraw.rinshan);
-    const isCall = x => x.t === "chi" || x.t === "pon" || x.t === "kan" || x.t === "nuki";
+    let rinshan = tsumo && Boolean(lastDraw && lastDraw.rinshan);
+    const nkr = g.nuki || {};
+    const nukiBreaks = nkr.breaks_first_turn !== false;         // 2.0：false のルールでは、抜きは一発・ダブル立直・天和などを消さない
+    const isCall = x => x.t === "chi" || x.t === "pon" || x.t === "kan" || (nukiBreaks && x.t === "nuki");
+    if (rinshan && nkr.rinshan_yaku === false) {                // 2.0：抜きの補充の牌での和了に、嶺上開花を付けない（最後の牌なら海底）
+      const iLd = before.lastIndexOf(lastDraw);
+      if (iLd > 0 && before[iLd - 1].t === "nuki") rinshan = false;
+    }
     let riichi = false, dbl = false, ippatsu = false, openR = false;
     const ri = before.findIndex(x => x.t === "riichi" && x.who === who);
     if (ri >= 0 && st.riichi[who]) {
@@ -1224,10 +1400,11 @@
       else if (fi < ri) dealIn = orr.exempt_prior_riichi === false;
       else dealIn = orr.chaser_pays !== false;
     }
-    const calls = before.some(isCall);
+    const calls = before.some(isCall);      // 抜きも鳴きと同じ扱い（一発・ダブル立直・天和などが消える）。breaks_first_turn＝false なら数えない
     const ownDiscards = before.some(x => x.t === "discard" && x.who === who);
     const anyDiscards = before.some(x => x.t === "discard");
-    const ownDraws = before.filter(x => x.t === "draw" && x.who === who).length;
+    let ownDraws = before.filter(x => x.t === "draw" && x.who === who).length;
+    if (!nukiBreaks) ownDraws -= before.filter(x => x.t === "nuki" && x.who === who).length;      // 抜きの補充は、ツモに数えない
     const ctx = {
       who, from: frm, tile, tsumo, hand,
       melds: st.melds[who].map(m => ({ kind: m.kind, tiles: m.tiles.slice() })),
@@ -1527,11 +1704,13 @@
       }
     }
     let firstDrawDone = false, kanI = 0, rinI = 0, doraI = 0;
+    let lastAct = null;                 // 直前のカン・抜き（補充のツモが、どちらの補充かを見分ける）
     const rin = wr.rinshan;
     const di = wr.dora_indicator || [];
     evs.forEach((e, i) => {
       const t = e.t, q = `${p}.events[${i}]`;
       let exp;
+      if (t === "kan" || t === "nuki") lastAct = t;
       if (t === "dora") {
         if (doraI < di.length) exp = order[liveEnd0 + di[doraI]];
         else {
@@ -1553,7 +1732,8 @@
             let shrink = true;
             if (rinI < rin.length) { exp = order[liveEnd0 + rin[rinI]]; rinI += 1; shrink = !wr.rinshan_reserved; }
             else { exp = order[liveEnd - 1]; warn(`${q}: 嶺上 ${rin.length} 枚を超えたので海底側から`); }
-            if (shrink) liveEnd -= 1;
+            if (wr.kan_shrink && lastAct === "kan") liveEnd -= wr.kan_shrink;      // 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す枚数
+            else if (shrink) liveEnd -= 1;
           } else { err(`${q}: 嶺上の位置が足りない`); return; }
         } else {
           if (pos >= liveEnd) { err(`${q}: 山を引き切っている（X5）`); return; }
@@ -1583,6 +1763,7 @@
       opt = opt || {};
       this.rs = rs; this.ts = ts;
       this.norm = normalize(rs);
+      { const bad = reservedNegative(this.norm.wall_rules); if (bad) throw new ValidationError(bad); }      // 検査を通さずに渡されたルールでも、この牌山の形では対局を始めない（Issue #10）
       this.M = this.norm.players; this.N = this.norm.hand_size;
       this.checkLegal = opt.checkLegal === undefined ? true : opt.checkLegal;
       this.walls = {};
@@ -1681,7 +1862,7 @@
           if (r.open) a.open = true;
           this._legal(ev.who, this._riichiAt, "A", a);
           this._riichiAt = null;
-        } else this._legalSelf(ev, evs, at, { type: "discard", tile: ev.tile }, "B");
+        } else { this._mustNuki(ev.who, evs, at); this._legalSelf(ev, evs, at, { type: "discard", tile: ev.tile }, "B"); }
       } else if (t === "kan") {
         const a = { type: "kan", kind: ev.kind, tiles: numSort(ev.tiles || []) };
         if (ev.kind === "minkan") this._legal(ev.who, this._lastDiscardAt(evs), "C", a);
@@ -1731,6 +1912,13 @@
       }
       return actionKey(a);
     }
+    /* 抜く牌を捨てられないルール（nuki.forbid_keep）：抜ける手番（見送れない手番）で、抜かずに打牌していないか。 */
+    _mustNuki(seat, evs, at) {
+      const nk = this.norm.game_rules.nuki || {};
+      if (!(this.checkLegal && nk.enabled && nk.forbid_keep) || phaseOf(evs, at, seat) !== "A") return;
+      const legal = legalActions(this.rs, this.ts, this._obs(seat, at), "A");
+      if (legal.length && !legal.some(a => a.type === "pass")) throw new ValidationError(`seat ${seat} の打牌は合法手に無い（時点 ${at}。抜く牌を捨てられないルール：抜ける手番では、抜くか和了るしかない）`);
+    }
     _legalSelf(ev, evs, at, need, phase) {
       const seat = ev.who;
       const ph = phaseOf(evs, at, seat);
@@ -1751,7 +1939,11 @@
         if (rin === "live") { exp = this._pos < this._liveEnd ? order[this._pos] : null; this._pos += 1; }
         else {
           const liveEnd0 = order.length - wr.dead_wall;
-          if (this._rinI < rin.length) { exp = order[liveEnd0 + rin[this._rinI]]; shrink = wr.rinshan_reserved ? 0 : 1; }
+          if (this._rinI < rin.length) {
+            exp = order[liveEnd0 + rin[this._rinI]];
+            shrink = wr.rinshan_reserved ? 0 : 1;                         // 補充用に取ってある牌を使う間は、ツモれる牌は減らない
+            if (wr.kan_shrink && last.t === "kan") shrink = wr.kan_shrink;      // 2.0：カン 1 回ごとに、ツモ山の終わりから王牌へ移す
+          }
           else exp = order[this._liveEnd - 1];
           this._rinI += 1;
           this._liveEnd -= shrink;
@@ -1825,14 +2017,39 @@
     if (fl.atozuke === "forbidden") out.push("flow.atozuke＝forbidden：先付け（片和了は可）の決め方の出典が無い。後付けありとして進める。片和了も不可の完全先付けは kanzen_sakizuke");
     const nk = g.nuki || {};
     if (nk.enabled) {
-      if (nk.forbid_keep) out.push("nuki.forbid_keep＝true：抜く牌を手に残すことを止める決まりは無い。残せるとして進める");
       if (nk.pao) out.push("nuki.pao＝true：抜きドラの責任払いは数えない");
     }
     for (const c of norm.settlement.chips) if (["kan", "nuki", "call", "yakitori"].includes(c.on)) out.push(`settlement.chips の on＝${c.on}：和了と飛び以外の祝儀は数えない`);
+    if (isV2(rs)) for (const x of unsupportedV2(rs)) out.push(x);
+    return out;
+  }
+  /* 2.0 の設定のうち、進行役が従わないもの（ruleset2.py の unsupported）。罰・時間・マナーは審判の仕組みの側で、ここには挙げない。 */
+  function unsupportedV2(rs) {
+    const out = [];
+    const eng = isObj(rs.v2);                    // 対局を動かす形（normalize の結果）でも、ファイルを渡した時と同じ答えを返す
+    const gr = isObj(rs.game_rules) ? rs.game_rules : {};
+    const sec = k => (eng ? (isObj(rs.v2[k]) ? rs.v2[k] : {}) : v2Part(rs, k));
+    const dr = eng ? (isObj(gr.dora) ? gr.dora : {}) : v2Part(rs, "dora");
+    for (const k of ["rule", "cycle", "spread"]) if (k in dr) out.push(`dora.${k}：ドラの決め方の変種は、進行役がまだ数えない（既定の決め方で進める）`);
+    if (sec("furiten").riichi === "open_only") out.push("furiten.riichi：open_only（オープン立直だけフリテン可）は、進行役がまだ従わない（ふつうの立直もフリテンで打てる）");
+    const tm = eng ? rs.v2.timing : rs.timing;
+    const game = isObj(tm) ? tm.game : null;
+    const zero = { during_hand: 0, between_hands: 0 };       // その局で終わる（進行役の動きと同じ）
+    if (isObj(game) && !eq(game.then === undefined ? zero : game.then, zero)) out.push("timing.game.then：時間が来た後の局数の決め方は、進行役がまだ従わない（その局で終わる）");
+    for (const [k, v] of Object.entries(isObj(eng ? rs.v2.extensions : rs.extensions) ? (eng ? rs.v2.extensions : rs.extensions) : {})) if (isObj(v) && v.required === true) out.push(`extensions.${k}：必須の拡張を、進行役は知らない`);
+    const fur = Object.keys(sec("furiten")).filter(k => k !== "riichi").sort(kindCmp);
+    if (fur.length) out.push("furiten（riichi 以外）：フリテンの範囲の変種は、進行役がまだ従わない（1.1.1 の決め方で進める）：" + fur.join("・"));
+    if (Object.keys(sec("claims")).length) out.push("claims：重なった時の決め方の変種は、進行役がまだ従わない（ロン＞ポン・カン＞チーで進める）");
+    const marks = eng ? (isObj(rs.v2.marks) ? rs.v2.marks : {}) : (isObj(gr.marks) ? gr.marks : {});
+    for (const [m, v] of Object.entries(marks)) if (isObj(v) && (v.effects || []).includes("visible")) out.push(`marks.${m}：見える牌（visible）は、進行役がまだ従わない`);
+    if (isObj(rs.game_rules) && isObj(rs.game_rules.flow) && "dealer_pass" in rs.game_rules.flow) out.push("flow.dealer_pass：親流しは、進行役がまだ従わない（連荘のまま進める）");
+    const hb = isObj(gr.scoring) ? gr.scoring.honba : undefined;
+    if (isObj(hb) && !("ron" in hb && "tsumo_each" in hb)) out.push("scoring.honba：1 本場の内訳の片方が書かれていない（不明）。進行役は進められない");
     return out;
   }
 
-  /* 応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。 */
+  /* 応答が無い・壊れている・打てない手だったときの既定の行動：打牌ならツモ切り（できなければ候補の先頭）、それ以外は見送り。
+     見送れない手番（抜く牌を捨てられないルールで、抜くか和了るしかない時）は、抜く（勝手に和了らない）。 */
   function defaultAction(obs, legal, phase) {
     if (phase === "D") return { type: "tenpai" };
     if (phase === "B") {
@@ -1840,6 +2057,7 @@
       const d = ds.find(a => a.tile === obs.drawn);
       return d || ds[0] || { type: "pass" };
     }
+    if (Array.isArray(legal) && legal.length && !legal.some(a => a.type === "pass")) return legal.find(a => a.type === "nuki") || legal[0];
     return { type: "pass" };
   }
 
@@ -1851,7 +2069,8 @@
          止めるなら true。既定は止める）、"agari_yame_not_top"（親がトップでないが止めてもよいルール。既定は続ける）、
          "tenpai"（flow.tenpai_declaration＝choice のルールの荒牌流局で、聴牌している人が聴牌を宣言するか。立直者には聞かない。
          choose を渡さなければ全員が宣言する。この kind だけは Promise を返してもよい）。
-       opt.clock() => 秒：時間制限（end.time_limit_sec）に使う時計。既定は Date.now() / 1000。 */
+       opt.clock() => 秒：時間制限（end.time_limit_sec）に使う時計。既定は Date.now() / 1000。
+       opt.simultaneous=true：捨て牌への反応を、反応できる全員に同時に聞く（聞く順で、後ろの席が待たされない）。既定は 1 人ずつ順番。 */
     constructor(rs, ts, opt) {
       opt = opt || {};
       this.rs = rs; this.ts = ts;
@@ -1867,6 +2086,7 @@
       this.players = opt.players || {};
       this.decide = opt.decide || null;
       this.strict = opt.strict === undefined ? true : opt.strict;
+      this.simultaneous = Boolean(opt.simultaneous);
       this.walls = this.rc.walls;
       this.log = [];
       this.faults = [];
@@ -1942,18 +2162,23 @@
       });
       return [obs, legal];
     }
-    async _request(seat, phase, at, obs, legal) {
+    async _request(seat, phase, at, obs, legal, abandoned) {
       this.requests += 1;
       const p = this.players[seat];
       let action;
       try {
         if (!p) throw new ValidationError(`seat ${seat} の打ち手が無い`);
         const resp = await p({ seat, phase, round: this._rnd().index, at, obs: deepCopy(obs), legal: deepCopy(legal) });
+        if (abandoned && abandoned()) return { type: "pass" };      // 待たなかった問いの答えは、中身を見ずに捨てる
         if (!isObj(resp) || typeof resp.type !== "string") throw new ValidationError(`応答が行動の形ではない: ${JSON.stringify(resp)}`);
         if (phase === "D" && resp.type === "pass") return { type: "tenpai" };   // 宣言を知らない打ち手は、必ず聴牌を宣言する
+        if (phase === "A" && resp.type === "pass" && !legal.some(a => a.type === "pass")) {
+          const forced = legal.find(a => a.type === "nuki");                    // 抜く牌を手に残せないルール：抜くしかない手番の「何もしない」は、抜く
+          if (forced) return deepCopy(forced);
+        }
         const key = this.rc.key(resp);
         const hit = legal.find(a => this.rc.key(a) === key);
-        if (!hit) throw new ValidationError(`seat ${seat} の応答 ${JSON.stringify(resp)} は打てる手に無い`);
+        if (!hit) throw new ValidationError(`seat ${seat} の応答 ${JSON.stringify(resp)} は打てる手に無い（${phase}：${legal.map(a => a.type).join("・")}）`);
         action = Object.assign({}, hit, resp);           // 牌の番号は応答のものを使う（同じ牌種・印ならどの 1 枚でもよい）
       } catch (e) {
         if (this.strict || !(e instanceof ValidationError)) throw e;
@@ -1968,6 +2193,46 @@
       const [obs, legal] = this.legal(seat, phase, at);
       if (!legal.some(a => a.type !== "pass")) return { type: "pass" };
       return this._request(seat, phase, at, obs, legal);
+    }
+    /* seat の捨て牌への、他家の反応を聞く。戻り値は [席, 行動] の列（見送りを除く。席は捨てた人の次から巡目順）。
+       既定は 1 人ずつ順番に聞く。simultaneous なら、反応できる全員に同時に聞く。全員の答えを待つ。ただし、ロンが出たら、ポン・カン・チーしかできない人のうち、cancel を持つ打ち手の答えは待たない（ロンできる人の答えは待つ）
+       （だれの行動を通すかは、どちらでも同じ決まりで決める。聞き方だけが違う）。画面の都合で聞き方を変える時は、ここを置き換える。 */
+    async _askReactions(seat, at) {
+      const order = range(this.M - 1).map(k => (seat + k + 1) % this.M);
+      const out = [];
+      if (this.decide || !this.simultaneous) {
+        for (const s of order) {
+          const r = await this._ask(s, "C", at);
+          if (r.type !== "pass") out.push([s, r]);
+        }
+        return out;
+      }
+      const todo = [];
+      for (const s of order) {
+        const [obs, legal] = this.legal(s, "C", at);
+        if (legal.some(a => a.type !== "pass")) todo.push([s, obs, legal]);
+      }
+      /* ロンが出たら、ロンできる人の答えは待つ（ダブロンがあるため）。ポン・カン・チーしかできない人の答えは、「その問いは無効になった」という知らせ（cancel）を
+         受け取れる打ち手なら待たない（ロンが通るので、結果は変わらない）。知らせを受け取れない打ち手は、必ず待つ。 */
+      const canRon = new Set(todo.filter(([, , legal]) => legal.some(a => a.type === "ron")).map(([s]) => s));
+      const skippable = new Set(todo.filter(([s]) => !canRon.has(s) && this.players[s] && typeof this.players[s].cancel === "function").map(([s]) => s));
+      const got = new Map(), errs = new Map(), gone = new Set();
+      await new Promise(resolve => {
+        const check = () => {
+          const ronOut = Array.from(got.values()).some(r => r.type === "ron");
+          if (got.size + errs.size === todo.length || (ronOut && todo.every(([s]) => got.has(s) || errs.has(s) || skippable.has(s)))) resolve();
+        };
+        if (!todo.length) resolve();
+        for (const [s, obs, legal] of todo) this._request(s, "C", at, obs, legal, () => gone.has(s)).then(r => { got.set(s, r); check(); }, e => { errs.set(s, e); check(); });
+      });
+      const res = new Map(got), bad = new Map(errs);
+      for (const [s] of todo) if (!res.has(s) && !bad.has(s)) gone.add(s);      // ここより後に届く答えは、中身を見ずに捨てる
+      if (bad.size) throw bad.get(order.find(s => bad.has(s)));
+      for (const s of gone) {                 // 待たなかった席：その問いは無効になった、と打ち手に知らせる
+        try { this.players[s].cancel({ seat: s, round: this._rnd().index, at, phase: "C" }); } catch (e) { /* 知らせに失敗しても、対局は止めない */ }
+      }
+      for (const s of order) if (res.has(s) && res.get(s).type !== "pass") out.push([s, res.get(s)]);
+      return out;
     }
     /* カン・抜きの牌へのロン（槍槓）を他家に聞く。ロンする席を巡目順に返す。 */
     async _askRob(kanner, tile, at, kind) {
@@ -2094,12 +2359,7 @@
           riichi = false;
         }
         const dat = this._anchor();
-        const answers = [];
-        for (let k = 1; k < M; k++) {
-          const s = (seat + k) % M;
-          const r = await this._ask(s, "C", dat);
-          if (r.type !== "pass") answers.push([s, r]);
-        }
+        const answers = await this._askReactions(seat, dat);
         let rons = answers.filter(([, r]) => r.type === "ron").map(([s]) => s);
         if (riichi && this.fl.riichi.stick_if_ronned) { this._sticks.push(seat); riichi = false; }
         if (rons.length) {
@@ -2150,7 +2410,7 @@
       const st = this._state();
       const M = this.M;
       if (ry.four_riichi && M === 4 && st.riichi.every(Boolean)) return ["four_riichi", range(M)];
-      if (ry.four_winds && M === 4 && st.calls === 0 && !st.nuki.some(x => x.length) && st.discards.every(dd => dd.length === 1)) {
+      if (ry.four_winds && M === 4 && st.calls === 0 && !(st.nuki.some(x => x.length) && (this.g.nuki || {}).breaks_first_turn !== false) && st.discards.every(dd => dd.length === 1)) {
         const ks = new Set(st.discards.map(dd => kindOf(this.ts, dd[0].tile)));
         if (ks.size === 1 && WINDS.includes([...ks][0])) return ["four_winds", []];
       }
@@ -2205,7 +2465,7 @@
         } else if (tsumo) {
           const others = range(M - 1).map(k => (w + k + 1) % M);
           if (standard) {
-            const perH = Math.floor(hp / 3);
+            const perH = sc.honba ? sc.honba.tsumo_each : Math.floor(hp / 3);      // 2.0：scoring.honba（1 本場の内訳）
             const pay = [];
             if (w === oya) for (const s of others) pay.push([s, parts[0]]);
             else {
@@ -2220,7 +2480,7 @@
             deltas[w] += total + hp * honba;
           }
         } else {
-          const h = standard ? Math.floor(hp / 3) * (M - 1) * honba : hp * honba;
+          const h = standard ? (sc.honba ? sc.honba.ron : Math.floor(hp / 3) * (M - 1)) * honba : hp * honba;
           deltas[e.from] -= total + h;
           deltas[w] += total + h;
         }
@@ -2323,7 +2583,7 @@
       const M = this.M, sc = this.sc, pao = this.g.pao;
       const hp = sc.honba_points;
       const d = j === 0 ? this._baseDeltas() : new Array(M).fill(0);
-      const hon = (sc.payment === "standard" ? Math.floor(hp / 3) * (M - 1) : hp) * honba;
+      const hon = (sc.payment === "standard" ? (sc.honba ? sc.honba.ron : Math.floor(hp / 3) * (M - 1)) : hp) * honba;
       if (tsumo) d[liable] -= total + hon;
       else {
         const ron = pao.ron || "split";
@@ -2349,7 +2609,7 @@
       return out;
     }
 
-    tenpai(st, seat) { return tenpaiWaits(this.ts, st.hands[seat], st.melds[seat].length, this.N).size > 0; }
+    tenpai(st, seat) { return tenpaiWaits(this.ts, st.hands[seat], st.melds[seat].length, this.N, fourOf(this.norm)).size > 0; }
 
     async _endExhaustive(state) {
       const rc = this.rc, M = this.M, sc = this.sc;
@@ -2401,7 +2661,7 @@
             pay.push([oya, parts[0]]);
             others.filter(s => s !== oya).forEach((s, i) => { if (i + 1 < parts.length) pay.push([s, parts[i + 1]]); });
           }
-          const hon = (as_ === "win" && j === 0 && sc.payment === "standard") ? Math.floor(sc.honba_points / 3) * state.honba : 0;
+          const hon = (as_ === "win" && j === 0 && sc.payment === "standard") ? (sc.honba ? sc.honba.tsumo_each : Math.floor(sc.honba_points / 3)) * state.honba : 0;
           for (const [s, p] of pay) { deltas[s] -= p + hon; deltas[w] += p + hon; }
           if (as_ === "win" && j === 0) deltas[w] += sc.kyotaku_points * (state.kyotaku + this._sticks.length);
         });
@@ -2742,7 +3002,7 @@
     const cands = legal.map(a => {
       const rest = obs.hand.slice();
       rest.splice(rest.indexOf(a.tile), 1);
-      const w = norm.game_rules.agari_form === "standard" ? waits(ts, rest, melds, N).size : 0;
+      const w = norm.game_rules.agari_form === "standard" ? waits(ts, rest, melds, N, fourOf(norm)).size : 0;
       return { type: "discard", tile: a.tile, values: { waits: w } };
     });
     const vals = cands.map(c => c.values.waits);

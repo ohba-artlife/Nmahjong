@@ -2,6 +2,7 @@
 
 Key: MUST = required, MAY = optional, SHOULD = recommended. The container is JSON (UTF-8). See tileset.md for tilesets and wall.md for walls.
 The grounds for the items are in ruleset-survey.md (a comparison of the rules of Japanese organisations, online services, a TV programme, parlours and three-player mahjong).
+For the 2.0 format see [ruleset-2.0.md](ruleset-2.0.md). A 1.x file can be converted to 2.0.
 
 ## 1 Purpose
 To hold "how this mahjong is played" in one file, in a form a machine can read.
@@ -144,7 +145,7 @@ The wall is **consumed from the head** in the order of wall.md (deal → draws �
 - When dead_wall = 0, the position items are not written. An offset is 0 or more and less than dead_wall (only kan_dora / kan_ura / rinshan may also be negative), and no two items use the same position
 - Each time a replacement tile is used, the tiles that can be drawn decrease by one (the last live tile enters the dead wall). A replacement tile after the rinshan array is used up is the tile on the side of the end of the live wall
 - A round ends when the `K − dead_wall`-th tile has been consumed (it ends earlier by the number of replacement tiles taken for kans and nuki)
-- `rinshan_reserved` (MAY; only `true` can be written, and only when rinshan is an array of positions): a rule in which the tiles for replacement are set aside in the dead wall (Toutenkou: "draw up to the tile next to the dora indicator"). While the tiles listed in rinshan are being used, taking a replacement does not shorten the round. A replacement after the listed tiles are used up is taken from the end of the live wall and the round ends earlier by that much. If it is not written, the behaviour is as before, and the id does not change
+- `rinshan_reserved` (MAY; only `true` can be written, and only when rinshan is an array of positions): a rule in which the tiles for replacement are set aside in the dead wall (Toutenkou: "draw up to the tile next to the dora indicator"). While the tiles listed in rinshan are being used, taking a replacement does not shorten the round. A replacement after the listed tiles are used up is taken from the end of the live wall and the round ends earlier by that much. If it is not written, the behaviour is as before, and the id does not change. In a ruleset that writes `rinshan_reserved`, negative positions cannot be written in `kan_dora`, `kan_ura` or `rinshan` (an error: a kan does not shorten the wall, so the tile at that position stays in the wall; in format 2 this is written with `wall_rules.kan_shrink`)
 
 ### 2.3 game_rules — rules of play
 
@@ -158,7 +159,7 @@ The wall is **consumed from the head** in the order of wall.md (deal → draws �
 | dora.indicator / ura / kan / kan_ura | MUST | Each a bool |
 | dora.kan_timing | MAY | By kind of kan. `{"ankan": …, "minkan": …, "kakan": …}`, each `immediate` (when the kan is established; for an added kan, after it is known that nobody robs it) / `after_discard` / `after_rinshan`. MUST when kan=true. The default (concealed kan at once, open and added kan after the discard) is what Tenhou does. The bundled rulesets for play at a table all use `immediate` for the three kinds: the rule texts of M.League, Saikouisen and RMU say so; for the others the source gives no timing, so the value is listed in `unknown` |
 | dora.values | MAY | Han per tile. Default 1 for all |
-| nuki | MUST | Nuki dora. `{"enabled": false}` or `{"enabled": true, "tiles": ["N"] \| ["ex"], "value": 1, "as_yakuhai": "none" \| "common" \| "seat", "chan_nuki": false, "win_with_nuki_in_hand": true, "pao": false, "forbid_keep": false}`. tiles are kinds (`ex` is all the extras of the tileset). as_yakuhai=common means "North is always a yakuhai". chan_nuki is the yaku for robbing a nuki of North. win_with_nuki_in_hand=false means a player cannot win while a nuki tile remains in the hand or in a meld (only the yakuman that cannot be made without those tiles — kokushi musou, chinroutou, tsuuiisou, shousuushii, daisuushii — can be won; Toutenkou). For forbid_keep and pao the game runner has no behaviour yet (dealer.md §4) |
+| nuki | MUST | Nuki dora. `{"enabled": false}` or `{"enabled": true, "tiles": ["N"] \| ["ex"], "value": 1, "as_yakuhai": "none" \| "common" \| "seat", "chan_nuki": false, "win_with_nuki_in_hand": true, "pao": false, "forbid_keep": false}`. tiles are kinds (`ex` is all the extras of the tileset). as_yakuhai=common means "North is always a yakuhai". chan_nuki is the yaku for robbing a nuki of North. win_with_nuki_in_hand=false means a player cannot win while a nuki tile remains in the hand or in a meld (only the yakuman that cannot be made without those tiles — kokushi musou, chinroutou, tsuuiisou, shousuushii, daisuushii — can be won; Toutenkou). With forbid_keep = true, a nuki tile cannot be discarded, and on a turn where it can be set aside the player must set it aside (or win); the game runner follows this from 2.0.0. For pao the game runner has no behaviour yet (dealer.md §4) |
 
 **Mark rule** (a value of marks, and the content of mark_overrides)
 

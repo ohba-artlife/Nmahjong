@@ -1,0 +1,252 @@
+{
+ "format": "nmahjong-ruleset-id-map",
+ "note": "同梱の 1.x のルールと、それを機械変換した 2.0 のルール（to）、出典に合わせて直した後継のルール（successor。ある時だけ）の id の対応",
+ "map": [
+  {
+   "name": "jantama-4p-tonpu",
+   "from": "sha256:5a38347df07ac283cdf1cb2c3b87e8f97c0ed4e9563576ef245a60d77e137336",
+   "to": "sha256:14408896dec8d52f68ed1657d7ba20b8a2232e5601d3ed5dac38c948191891e9"
+  },
+  {
+   "name": "jantama-4p",
+   "from": "sha256:e09fc63d9abcd9ff9496833fb24c2f720c238775717f2242734e9fe182f20742",
+   "to": "sha256:a7398acec2e53694970c851dbb46689f903cf836a3c5a75b82295d9289e033c2"
+  },
+  {
+   "name": "jpml-official",
+   "from": "sha256:59ce27b3ba6157c25a7ab4f9e67779b93591d6993d4347d436a1b4e296cf3464",
+   "to": "sha256:9175169f12e7f8bbacda77f6b53a661e98d635c98f18b8887ab9774da780df03"
+  },
+  {
+   "name": "jpml-wrc-r",
+   "from": "sha256:2ff3c455c5d8e60ad1891041d49ccaff8f3d90857b7df0ecfc0e1c6669613755",
+   "to": "sha256:8447101fd450a53e8d07612eb66b52d0c6535171536ea110bc76fa94fc21c690"
+  },
+  {
+   "name": "jpml-wrc",
+   "from": "sha256:4f8681d811f6e704ab4689df1f135db50a1cfed84432dae63e2116eae2ce02bb",
+   "to": "sha256:43feab340cbadb908ce7b15d00302c65447be19d10113acdb67e3f28d674f4f6"
+  },
+  {
+   "name": "kansai-3p",
+   "from": "sha256:1956e95790f9f72e9583938ecaefc08b5f1add843f61ab9b412eb53284fee992",
+   "to": "sha256:a1e2a89684099d3e243664002d699972e8b0760a2d4e15c21c29b117b9dde909",
+   "successor": {
+    "name": "kansai-3p-2",
+    "id": "sha256:462c89034657d10100e58aa49569d17d9e796e4d6d27007fbeab6881301d6420"
+   }
+  },
+  {
+   "name": "kenko",
+   "from": "sha256:4fef70d2d662d20905847d35efde5a86e1554c5d3f6cc04fb67165d3babcf341",
+   "to": "sha256:3f43ce912cd3490d1f19cc022898f61895c9ee36f4ec49b8a8165ae7ad7ea5eb",
+   "successor": {
+    "name": "kenko-2",
+    "id": "sha256:0f2143047462daa20ae576d16bb51c2a43ea943ef99e23ae57d32bf386a1406a"
+   }
+  },
+  {
+   "name": "marchao-3p",
+   "from": "sha256:72fe32d36816b18f13b46b079ee2a92ba951f38e2e3c469fa4b6bcda77dc5d77",
+   "to": "sha256:0c3ca4f190d05ba8add97db60e683bfc4d277a3a8afb7f92560672896f2885c8",
+   "successor": {
+    "name": "marchao-3p-2",
+    "id": "sha256:0c433b89ad6fdfbed1bf09da741d7ea7d5af53c0e265dd23dcc858013ce18d2a"
+   }
+  },
+  {
+   "name": "marchao-4p",
+   "from": "sha256:ffd7c52a96824fc4585801705249110e4df4350b1f3531e4ba4895e8976345b6",
+   "to": "sha256:614db50b3da0bae56b92062726bdb80cac2074e790b44ff9d5285d664bf9200b"
+  },
+  {
+   "name": "mleague",
+   "from": "sha256:a16ae32cbf9474483bb9f541c8d083a89fb0b14886d121e1d0f1677a6c83f1e2",
+   "to": "sha256:fc61b465f920d6bca1d4aae3ae6ec5a2e0230369aec77ada94983b99ddeab24c"
+  },
+  {
+   "name": "mu",
+   "from": "sha256:4b260cd7903d1d2b4d066b21ef786934adafb76d828b3753eced200fce46e792",
+   "to": "sha256:a37bd479811afb8b7ba61326c41fe440c60293bd79152f99c224ae9a6724c781"
+  },
+  {
+   "name": "nm-2p-1-m",
+   "from": "sha256:c07450c7638ff74087747fc64688d291b01edbe59bc8458fb8a447e7a6236dde",
+   "to": "sha256:3f4901a2ef97d503ab8dc2143ca11f3c0638309faff1394932b152a4d0220bab"
+  },
+  {
+   "name": "nm-2p-1-mps",
+   "from": "sha256:4497920ab61af1974c465ffa11504f02fbc0435c52b64e8787a58d77f58b93ec",
+   "to": "sha256:d604bb582943be40720648f29be95d4d7eab1fc1c430ecbac143473254ad51cc"
+  },
+  {
+   "name": "nm-2p-1-mpsz",
+   "from": "sha256:aad573a3ccc209b888e4cb0b64d02da31424f1f28410c1989461a73f5ab858f5",
+   "to": "sha256:e5e20298b92d9661743d0ed41ee1853a0deaa40754f2ff2680e6b3dbb0665a2a"
+  },
+  {
+   "name": "nm-2p-10-m",
+   "from": "sha256:f393a3cfa05f340345d567bb40483fd90ecec7cbc796ff58863e15d131c19e4c",
+   "to": "sha256:4d01cccf4aa5f53f70f5427de5238909451c1ce23069c9e7aafab61418da77f5"
+  },
+  {
+   "name": "nm-2p-10-mps",
+   "from": "sha256:245c175a84ab90b7180bb9b085b2e78cfd8be4777923062e80f2f8a80dea9065",
+   "to": "sha256:273c2dfcb7f3e1549874e06b092ed658f1ba1d1ce40fc9e54f0aed7282ee0ccc"
+  },
+  {
+   "name": "nm-2p-10-mpsz",
+   "from": "sha256:135cb47c2fa604d92c2b079a328624d2e07b6da6e8d46514953ce3c7ceee528b",
+   "to": "sha256:14d44516c7d680ed79f5226fc1267a69dc4d45fb0099e0cd7fafbc2ed4b93476"
+  },
+  {
+   "name": "nm-2p-13-m",
+   "from": "sha256:cbf7c54924b52a4f5d211377d3c09b3f6f660873f44a91a0b767a65ec8437bce",
+   "to": "sha256:b23e6a705f1dbd01bbe10a793f7a2fe56e63b3224cf7b2b0150d6ebd4a5a0e96"
+  },
+  {
+   "name": "nm-2p-13-mps",
+   "from": "sha256:75e53ba84535bb5de789a1971e15dfd262e755f192e1ed85a2df805725c3dc97",
+   "to": "sha256:37273d4d3299db6c05167cfadb644a8772f5f864571eca68fbd87f917687e59d"
+  },
+  {
+   "name": "nm-2p-13-mpsz",
+   "from": "sha256:5aa4a51258bb54a1adbe244e9fbfc274521bcd807db0f47ddc30898e4c83a83c",
+   "to": "sha256:98a557227fcf539a0b5dffbdbc04c26fcfe544a7857324fd157cb9bf1404f368"
+  },
+  {
+   "name": "nm-2p-4-m",
+   "from": "sha256:7d8ca726256d3f69da416129e3993edc439ab6f101ee9cdcc03a1d484b495eae",
+   "to": "sha256:faca8c3e86a16c22bb8a7ea3e6deba13ac79e6041bf59ffffced876872afb62c"
+  },
+  {
+   "name": "nm-2p-4-mps",
+   "from": "sha256:5dd7872205e34b48f43c05d1a165e2736b8b24c7762e637b44db85981f3b625a",
+   "to": "sha256:5f2e63dbb1c4eb3a8c81406b5d51b8ec24ae2582ea827fe1ddf3bf2a127bffd0"
+  },
+  {
+   "name": "nm-2p-4-mpsz",
+   "from": "sha256:4583043c20d9c3a1618b507f4b5b98321e5aee302cca48109ab7ac840fe30826",
+   "to": "sha256:ab96c0427281f41dc14a307fc8f21719c2b28ab2273a817e47a76e8decd6aaeb"
+  },
+  {
+   "name": "nm-2p-4-room",
+   "from": "sha256:123603377e537aa62c8a5e469149788968e8f586ddcf6328c14983915c048118",
+   "to": "sha256:30440befe08b188f15a06575a61820a7390ae899592170e99489ed344c9a8ad1"
+  },
+  {
+   "name": "nm-2p-7-m",
+   "from": "sha256:f1c2d158175173678c410bbb9177fc53552a3dfe881caf4a649422d9547bf6a3",
+   "to": "sha256:1859d01ebaf04966c34086b6527808c8997f674afbca29920bdb579b78e27df5"
+  },
+  {
+   "name": "nm-2p-7-mps",
+   "from": "sha256:f6a17c6c6a64eb31bc58a3fb917e21b3b88d447bf90ec0ce12fa583c787287fd",
+   "to": "sha256:a58ef515814dd24be4876b09523b02770cd3129dae41dded6d9822ec6f8b1395"
+  },
+  {
+   "name": "nm-2p-7-mpsz",
+   "from": "sha256:448a3e6f88a1c196eb65a94c854415a1d13ef682b0a5b4f8fa33a351f991638c",
+   "to": "sha256:11d0cb48512e290c2ec2b45771a185ad1f126eb0f0d509fe935658c0661d0cbb"
+  },
+  {
+   "name": "npm",
+   "from": "sha256:7ffb8e4b6b0ee1690060c8e02425441b1aae8479d6489523693308f8058d87e9",
+   "to": "sha256:86a2f0203eef8cb6e26252e3abc75420f2f36954b07380fcbe670b8130bef905"
+  },
+  {
+   "name": "open-riichi-house",
+   "from": "sha256:606c13b1bcf760f3b0ea40e8e99cb9dad75caa42923d8fb0fe4740ace1e4d815",
+   "to": "sha256:efc6d6bc57d60253a16befef79e804b9bc4858581271ce1f19d79ccdd4bb8abe"
+  },
+  {
+   "name": "pocchi-house",
+   "from": "sha256:1625609be4ad9611995f8648fb77b56d4f2fa73382f1de63d53f34aaf9e118fe",
+   "to": "sha256:30c066ba9f2204478c5f57c69f7991d8c500fbb682b37fdf01a9c2af32bf57ac"
+  },
+  {
+   "name": "rmu-a",
+   "from": "sha256:440b5d86acf7bb0b126cf9728b88629e00c4f316bd30f426580233f2f4e444cd",
+   "to": "sha256:583c402ac27f01c909ee5797a987d066389fbc7e7bd6f159f6e8e662b2b85294"
+  },
+  {
+   "name": "rmu-b",
+   "from": "sha256:5c07306d94b54aecd36fc2f88b34ea2ca9b4b8e810fef613a516de143ec4db9e",
+   "to": "sha256:23c5bf0854f2e7e7d464c31ba613a75ca7000e540e4add212d2727f02aa9cb8b"
+  },
+  {
+   "name": "rmu-m",
+   "from": "sha256:c81a3e34daf23caab90cc2c0619cb5dc3e6fea259f4d7b7b72f6af4e653a285d",
+   "to": "sha256:46934469dae05a944704de999e9e27eb0ac2b77fa5a5f228f4f14c4008e15923"
+  },
+  {
+   "name": "saikouisen-classic",
+   "from": "sha256:12fefb96d08c85584851389c1109d446db2a43889e2471cf2696c9717cdbd8ba",
+   "to": "sha256:8991458f014517e2cb544d90a8ec982117a5eee37427caf2d6b8fcb14a22b962"
+  },
+  {
+   "name": "saikouisen",
+   "from": "sha256:5f1a9954f8802c2e688f057c3c54951f33f01609e99cec68d0d8c0900e96c5fb",
+   "to": "sha256:3373909a6dd577e2f1e6ee581f413c4572f91dba66f0b968903bc352968dad57"
+  },
+  {
+   "name": "sakae-shibuya",
+   "from": "sha256:c81520b89e63d0e7d330a695f263356a434ef8c04527db128ed34fb767c827bf",
+   "to": "sha256:493931ef91b696b7e8becb7ce3228710767b4ae405d6df9773d9885b9bc0b977"
+  },
+  {
+   "name": "sports-mahjong",
+   "from": "sha256:21b0c6f41173d49a9c263383d374614ceb22cbb90ca44a709f3b6665c398ff00",
+   "to": "sha256:c59193488284c81ff5e242bf4f0ea2ebc4b99c3f9c70cade528fc13c57cafedf"
+  },
+  {
+   "name": "tenhou-3p",
+   "from": "sha256:e75033cd587f4fbb7eb4ac2a5b0026b0f3bb140947516b83ae3f80a1bb613c02",
+   "to": "sha256:fe7184affd83fec5f3b01c598d00a7d2375560d4d74d392ca9126e7c23563325"
+  },
+  {
+   "name": "tenhou-4p-hanchan-red-exact",
+   "from": "sha256:f0d8373123f964a32f1db39bba6a42e52ecee19f35d3e47a68e6c6d0f0140c20",
+   "to": "sha256:d02567b0b7a6120ad09a78fdf9609567e2328217fef3cfae7d117e07568fac35"
+  },
+  {
+   "name": "tenhou-4p-hanchan-red",
+   "from": "sha256:6e993d463e96f2f829f619f5af58f1221b49e77abf2dfb00b26db7f1bfeefa2b",
+   "to": "sha256:c64b6bf61b7af40c0465719819f72a65e25440a67a48ee874d554ed106076b1e"
+  },
+  {
+   "name": "tenhou-4p-tonpu-red-exact",
+   "from": "sha256:2db622b2d404a2607d7bdee4f357d40f255d2b667f9baa5b6916dd8a42a0331b",
+   "to": "sha256:4d1bc11216826b1d8f5670b34f2fc84ccf712dc1a4794c90528828032d58c714"
+  },
+  {
+   "name": "tenhou-4p-tonpu-red",
+   "from": "sha256:bd7812547fa6a8640efc1baed8230228d246c2d748b243400ac1f169269d073c",
+   "to": "sha256:beb9c7852fb698b824dd32076ae070f65187a6d26076aad47d5c972b1f8ed546"
+  },
+  {
+   "name": "toutenkou-3p",
+   "from": "sha256:9e0d51f08b9836d2a8dc16f950cd1c7a1706d36c855f432e9854a94f0decbc0d",
+   "to": "sha256:8e36e5b2540c3c4d9dd0f9f7da3505f926325588a1785476596a685675833f02"
+  },
+  {
+   "name": "wareme-de-pon",
+   "from": "sha256:541fca05cf485a520bee26eb82291e6138694a37b02536655e54cd8cf8e35aca",
+   "to": "sha256:2b8840c3b0a508955458b075c4dfb50cbc14be8f617b42d6dcac89a27ddf034a"
+  },
+  {
+   "name": "zoo-3p",
+   "from": "sha256:220763672d4fb147f003fa119d5017a332a37e095c6d03b3c0a2b33d9af1e6cc",
+   "to": "sha256:838fea0648f94827fe2f8569dca64d367965a7721dbf28bcf02a6051faeca234",
+   "successor": {
+    "name": "zoo-3p-2",
+    "id": "sha256:0fe9e44dc111b95f81d269cf677f0bd2da50019da5878edd2501aecfead05a72"
+   }
+  },
+  {
+   "name": "zoo-4p",
+   "from": "sha256:92c3d85e9ffec5afb7c20771e113a9038f1775a1b997f1c11c1a706f0f9cc256",
+   "to": "sha256:d6da63522535b1f74565922473ffd91c0b0c49fa6b34c33ddcccf1bbf8e762d7"
+  }
+ ]
+}

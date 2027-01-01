@@ -12,7 +12,7 @@
     "pinfu": {"closed": 1, "open": null},
     "iipeikou": {"closed": 1, "open": null},
     "yakuhai_seat": {"closed": 1, "open": 1},
-    "yakuhai_round": {"closed": 1, "open": 1},
+    "yakuhai_round": {"closed": 1, "open": 1}, "yakuhai_common": {"closed": 1, "open": 1},
     "yakuhai_haku": {"closed": 1, "open": 1},
     "yakuhai_hatsu": {"closed": 1, "open": 1},
     "yakuhai_chun": {"closed": 1, "open": 1},

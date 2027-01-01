@@ -35,7 +35,7 @@
     const cands = legal.map(a => {
       const rest = obs.hand.slice();
       rest.splice(rest.indexOf(a.tile), 1);
-      const w = norm.game_rules.agari_form === "standard" ? waits(ts, rest, melds, N).size : 0;
+      const w = norm.game_rules.agari_form === "standard" ? waits(ts, rest, melds, N, fourOf(norm)).size : 0;
       return { type: "discard", tile: a.tile, values: { waits: w } };
     });
     const vals = cands.map(c => c.values.waits);
